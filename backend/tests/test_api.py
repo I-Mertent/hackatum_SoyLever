@@ -100,6 +100,32 @@ def test_vitals_are_revealed_one_by_one(client):
     assert session.responder.checks == ["temperature", "heart_rate"]
 
 
+def test_chat_reply_is_stored(client):
+    sid = client.post("/api/sessions").json()["id"]
+    res = client.post(f"/api/sessions/{sid}/messages", json={"content": "Hi"})
+    assert res.status_code == 200 and res.text == "Hello, doctor."
+    roles = [m["role"] for m in client.get(f"/api/sessions/{sid}").json()["messages"]]
+    assert roles == ["student", "patient"]
+
+
+class BrokenPatient(EchoPatient):
+    async def reply(self, history):
+        raise RuntimeError("model down")
+        yield  # an async generator, like a real responder
+
+
+def test_failed_reply_is_a_clean_error_and_leaves_no_message(monkeypatch):
+    monkeypatch.setattr(
+        main, "new_patient", lambda tokens: (LoadedCase(_case(), BRIEFING), BrokenPatient())
+    )
+    http = TestClient(main.app)
+    sid = http.post("/api/sessions").json()["id"]
+    res = http.post(f"/api/sessions/{sid}/messages", json={"content": "Hi"})
+    assert res.status_code == 502
+    assert res.json()["detail"] == "The patient could not respond."
+    assert http.get(f"/api/sessions/{sid}").json()["messages"] == []
+
+
 def test_unknown_vital_is_rejected(client):
     sid = client.post("/api/sessions").json()["id"]
     assert client.post(f"/api/sessions/{sid}/vitals/cholesterol").status_code == 422

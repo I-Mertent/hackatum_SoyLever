@@ -4,7 +4,10 @@ Every LLM call in the project records its usage here (see CLAUDE.md), so each ru
 report what it cost.
 """
 
+import logging
 from dataclasses import dataclass, field
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -25,7 +28,8 @@ class StepUsage:
 class TokenCounter:
     steps: dict[str, StepUsage] = field(default_factory=dict)
     live: bool = False
-    """Print one line per call as it is recorded (e.g. in the backend console)."""
+    """Log one line per call (INFO, logger ``shared.usage``) as it is recorded, e.g. in
+    the backend console."""
 
     def add(
         self,
@@ -42,8 +46,8 @@ class TokenCounter:
         usage.output_tokens += output_tokens
         usage.reasoning_tokens += reasoning_tokens
         if self.live:
-            print(self.call_line(step, input_tokens, output_tokens,
-                                 cached_input_tokens, reasoning_tokens), flush=True)
+            log.info("%s", self.call_line(step, input_tokens, output_tokens,
+                                          cached_input_tokens, reasoning_tokens))
 
     def call_line(
         self,

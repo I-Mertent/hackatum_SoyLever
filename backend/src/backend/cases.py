@@ -6,6 +6,7 @@ the ``PatientIntake`` built here and the vitals they check.
 """
 
 import json
+import logging
 import os
 import random
 from dataclasses import dataclass
@@ -17,6 +18,8 @@ from patient_simulation.actor import ActorPatient, UnplayableCase
 from patient_simulation.briefing import Glossary, Guard
 from shared import VITAL_NAMES, Case, PatientIntake, TokenCounter, VitalCheck, VitalKind
 from shared.paths import BRIEFINGS_DIR, CASES_DIR
+
+log = logging.getLogger(__name__)
 
 
 class NoCases(Exception):
@@ -86,9 +89,9 @@ def new_patient(
                 forbidden_terms=Guard(loaded.case, _glossary()).terms,
             )
         except UnplayableCase as e:
-            print(f"[session] skipping {path.name}: {e}")
+            log.warning("skipping %s: %s", path.name, e)
             continue
-        print(f"[session] actor patient: {path.name} ({actor.model})")
+        log.info("actor patient: %s (%s)", path.name, actor.model)
         return loaded, actor
     raise _no_cases(cases_dir, briefings_dir)
 

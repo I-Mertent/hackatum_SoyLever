@@ -63,6 +63,11 @@ class FakeResponses:
         else:
             self.requests.append(kwargs)
             out = self.replies[len(self.requests) - 1]
+            if out is None:  # a response cut off before the tool call
+                return SimpleNamespace(
+                    status="incomplete",
+                    incomplete_details=SimpleNamespace(reason="max_output_tokens"),
+                    output=[SimpleNamespace(type="reasoning")], usage=None)
         return SimpleNamespace(
             output=[SimpleNamespace(type="reasoning"),
                     SimpleNamespace(type="function_call", name=name,
@@ -281,6 +286,21 @@ def test_minor_leftover_problems_are_cleaned(briefing, terms):
     assert asyncio.run(actor.respond(student("Anything else?"))) == "Not really."
     assert actor.state.stage == "S0"
     assert actor.state.warnings and not actor.turns[-1].fallback
+
+
+def test_response_without_the_tool_call_is_asked_again(briefing, terms):
+    actor, responses = actor_with(briefing, [None, reply("Um, it hurts.")], terms)
+    assert asyncio.run(actor.respond(student("How does it feel?"))) == "Um, it hurts."
+    assert "<validator>" not in responses.requests[1]["input"][-1]["content"]
+    assert actor.turns[-1].attempts == 2 and actor.turns[-1].errors == []
+
+
+def test_no_tool_call_at_all_gives_the_fallback_and_logs_why(briefing, terms, caplog):
+    actor, _ = actor_with(briefing, [None, None], terms)
+    assert asyncio.run(actor.respond(student("How does it feel?"))) == FALLBACK_UTTERANCE
+    assert actor.turns[-1].fallback and actor.state.turn == 1
+    assert actor.state.stage == "S0" and actor.state.revealed == {}
+    assert "incomplete_reason=max_output_tokens" in caplog.text
 
 
 # --- Feelings ---------------------------------------------------------------------------

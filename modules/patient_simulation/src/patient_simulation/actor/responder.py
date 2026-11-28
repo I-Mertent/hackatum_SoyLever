@@ -9,7 +9,8 @@ session. Each student message is one turn:
 1. The request is the system prompt (rules + compiled briefing, identical every turn,
    so it is cached), the conversation so far as plain text, and a last user message
    with the ``<encounter_state>`` block and the student's words.
-2. The model must call ``patient_turn`` (forced, strict schema).
+2. The model must call ``patient_turn`` (forced, strict schema). A response without
+   that call (cut off, or refused) counts as a failed attempt and is logged with why.
 3. ``turn.validate`` checks the reply, including the spoiler guard (``shared.leaks``).
    A failing reply is discarded and the turn is asked again once, with the errors.
 4. A reply that still names the diagnosis is replaced by a neutral line. Other
@@ -24,6 +25,7 @@ appraiser's ``APPRAISER_MODEL`` and ``APPRAISER_REASONING_EFFORT``.
 import asyncio
 import hashlib
 import json
+import logging
 import os
 import re
 from collections.abc import AsyncIterator
@@ -49,7 +51,10 @@ from patient_simulation.actor.turn import (
     validate,
 )
 
+log = logging.getLogger(__name__)
+
 MAX_RETRIES = 1
+NO_TURN = f"the model did not call {TOOL_NAME}"
 FALLBACK_UTTERANCE = "Sorry, I lost my train of thought there. Could you ask me that again?"
 
 
@@ -163,7 +168,11 @@ class ActorPatient:
             for attempt in range(self.max_retries + 1):
                 attempts += 1
                 step = "actor_reply" if attempt == 0 else "actor_retry"
-                out = await self._call(self.input_items(history, note), step)
+                turn = await self._call(self.input_items(history, note), step)
+                if turn is None:  # nothing to correct: just ask again
+                    out, errs, note = {}, [NO_TURN], None
+                    continue
+                out = turn
                 errs = validate(out, self.case, self.state, students, self.forbidden)
                 if not errs:
                     break
@@ -171,10 +180,13 @@ class ActorPatient:
                         + "\n- ".join(errs) + "\nRedo this turn following the rules above.")
             fallback = False
             if errs:
-                if leak_errors(out, self.forbidden):
+                if not out or leak_errors(out, self.forbidden):
                     out, fallback = self._fallback(out), True
                 else:
                     out = self._clean(out)
+                log.warning("turn %d: %s after %d attempts: %s", self.state.turn + 1,
+                            "fallback reply" if fallback else "kept a cleaned reply",
+                            attempts, "; ".join(errs))
                 self.state.warnings.append((self.state.turn + 1, errs))
             apply(out, self.state)
             for e in new_exams:
@@ -200,7 +212,8 @@ class ActorPatient:
         self.state.last_reason = judgement.reason
         return judgement.appraisal
 
-    async def _call(self, items: list[dict], step: str) -> dict[str, Any]:
+    async def _call(self, items: list[dict], step: str) -> dict[str, Any] | None:
+        """The model's ``patient_turn`` arguments, or None (logged) if it gave none."""
         extra = {"reasoning": {"effort": self.reasoning_effort}} if self.reasoning_effort else {}
         response = await self.client.responses.create(
             model=self.model,
@@ -216,8 +229,14 @@ class ActorPatient:
         self._record(step, response)
         for item in response.output:
             if getattr(item, "type", None) == "function_call" and item.name == TOOL_NAME:
-                return json.loads(item.arguments)
-        raise RuntimeError(f"the actor model did not call {TOOL_NAME}")
+                try:
+                    return json.loads(item.arguments)
+                except json.JSONDecodeError as e:
+                    log.warning("%s: %s arguments are not JSON (%s); %s",
+                                step, TOOL_NAME, e, _describe(response))
+                    return None
+        log.warning("%s: %s; %s", step, NO_TURN, _describe(response))
+        return None
 
     def _record(self, step: str, response: Any) -> None:
         record_usage(self.tokens, step, response)
@@ -258,6 +277,23 @@ class ActorPatient:
         """Everything a grader needs: per-turn bookkeeping and the final state."""
         return {"model": self.model, "state": asdict(self.state),
                 "turns": [asdict(t) for t in self.turns]}
+
+
+def _describe(response: Any) -> str:
+    """Why a response has no usable tool call: its status, why it stopped early, the
+    output item types and any refusal text."""
+    output = getattr(response, "output", None) or []
+    details = getattr(response, "incomplete_details", None)
+    parts = [f"status={getattr(response, 'status', None)}"]
+    if details is not None:
+        parts.append(f"incomplete_reason={getattr(details, 'reason', details)}")
+    parts.append(f"output={[getattr(i, 'type', '?') for i in output]}")
+    refusals = [c.refusal for i in output if getattr(i, "type", None) == "message"
+                for c in getattr(i, "content", None) or []
+                if getattr(c, "type", None) == "refusal"]
+    if refusals:
+        parts.append(f"refusal={' '.join(refusals)[:300]!r}")
+    return ", ".join(parts)
 
 
 def _strip_directions(text: str) -> str:
