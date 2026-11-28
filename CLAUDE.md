@@ -36,9 +36,12 @@ backend/                  # FastAPI app: package `backend`, src/backend/
   sessions.py             #   in-memory session store (lost on restart)
   mock_patient.py         #   placeholder intake + canned streaming replies
 modules/
-  shared/                 # package `shared`: Pydantic models + PatientResponder protocol
-  case_generation/        # part 1: Synthea-based case creation (see its README)
+  shared/                 # package `shared`: Pydantic models, PatientResponder protocol,
+                          #   TokenCounter, spoiler guard (leaks.py)
+  case_generation/        # part 1: Synthea bundle -> ground-truth Case
   patient_simulation/     # part 2: case -> actor briefing -> LLM patient (empty)
+data/                     # generated, git-ignored: synthea/, cases/, briefings/
+                          #   (paths in modules/shared/src/shared/paths.py)
 frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
   src/api.ts              #   API client + TS types (mirror shared/models.py by hand)
   src/components/         #   Tile, PatientTile, ChatTile, NotesTile
@@ -55,6 +58,17 @@ data models.
 - Frontend: `cd frontend && npm run dev` serves on :5173 and proxies `/api` to :8000.
   Run `npm run build` to type-check and build.
 
+## LLM calls: always count tokens
+
+- **Every LLM call must record its token usage** in a `shared.TokenCounter`
+  (`modules/shared/src/shared/usage.py`), under a step name that says what the call
+  is for (e.g. `fill_profile`). Record input, cached input, output and reasoning
+  tokens from the provider's usage field.
+- Every command or run that makes LLM calls prints `counter.summary()` at the end.
+- Example: `OpenAICaseLLM._ask` in `modules/case_generation/src/case_generation/llm.py`.
+- Test that usage is recorded with a fake client (no network, no API key), as in
+  `modules/case_generation/tests/test_pipeline.py`.
+
 ## Website (part 3)
 
 The page has three tiles: patient intake info (left), the chat (centre) and the
@@ -70,8 +84,10 @@ student's notes (right).
 
 ## Status
 
-- The website runs end to end against a mock patient. Part 1 has a Synthea setup;
-  part 2 is an empty module.
+- The website runs end to end against a mock patient.
+- Part 1 (case_generation) works. Part 2 is an empty module.
+- **Never let the diagnosis reach the actor**: anything written for it goes through
+  `shared.leaks`.
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
 - No LLM provider has been chosen yet. Ask before assuming one.
 - Planned changes:

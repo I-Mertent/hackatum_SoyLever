@@ -27,13 +27,12 @@ synthetic patient generator. Requires Java 17+.
 
 ```bash
 uv sync --all-packages
-uv run synthea-download                      # one-time: fetches the pinned Synthea jar (~200 MB)
-
-cd modules/case_generation/synthea
-java -jar synthea-v4.0.0.jar -p 10           # generate 10 patients
+export OPENAI_API_KEY=... OPENAI_MODEL=...   # or pass --no-llm to run offline
+uv run generate-cases --patients 10 --seed 1
 ```
 
-Records land in `modules/case_generation/synthea/output/fhir/` as FHIR JSON (one file per
-patient). The jar and the output are git-ignored. To browse a record, drag the patient's
-JSON file into the [Synthea Patient Viewer](https://synthetichealth.github.io/spt/#/).
+This downloads Synthea on first use, generates the patients and writes one ground-truth
+case per JSON file to `data/cases/` (git-ignored). The raw
+FHIR records are in `data/synthea/fhir/`; to browse one, drag
+it into the [Synthea Patient Viewer](https://synthetichealth.github.io/spt/#/).
 More details: [`modules/case_generation/README.md`](modules/case_generation/README.md).
