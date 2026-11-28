@@ -4,6 +4,8 @@ Timeline (born 1990-06-01):
   2015-03-10  Prediabetes (finding), never resolved          -> medical, active
   2015-03-10  Stress (finding), never resolved               -> social, active
   2016-02-01  check-up visit                                 -> not a candidate
+  2016-02-01  metformin for prediabetes, 2x per day          -> medication with reason
+  2017-03-01  inpatient stay for pneumonia                   -> hospitalization
   2018-01-10  bronchitis visit, resolved 2018-01-24          -> candidate (has symptoms)
   2018-01-10  acetaminophen prescribed at that visit         -> visit outcome, cut
   2018-01-17  bronchitis follow-up visit                     -> not a candidate
@@ -32,10 +34,11 @@ def _condition(cid, code, display, onset, end=None):
     return r
 
 
-def _encounter(eid, display, day, reason_code=None, reason_display=None):
+def _encounter(eid, display, day, reason_code=None, reason_display=None, cls="AMB"):
     r = {
         "resourceType": "Encounter",
         "id": eid,
+        "class": {"code": cls},
         "type": [{"coding": [{"code": "x", "display": display}]}],
         "period": {"start": f"{day}T09:00:00+00:00", "end": f"{day}T09:30:00+00:00"},
     }
@@ -74,6 +77,21 @@ def synthea_output(tmp_path: Path) -> tuple[Path, Path]:
         _condition("c-pre", "714628002", "Prediabetes (finding)", "2015-03-10"),
         _condition("c-stress", "73595000", "Stress (finding)", "2015-03-10"),
         _encounter("e-check", "Encounter for check up (procedure)", "2016-02-01"),
+        {
+            "resourceType": "MedicationRequest",
+            "id": "m-met",
+            "medicationCodeableConcept": {
+                "coding": [{"code": "860975", "display": "24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet"}]
+            },
+            "authoredOn": "2016-02-01T09:20:00+00:00",
+            "reasonReference": [{"display": "Prediabetes (finding)"}],
+            "dosageInstruction": [
+                {"timing": {"repeat": {"frequency": 2, "period": 1.0, "periodUnit": "d"}},
+                 "asNeededBoolean": False}
+            ],
+        },
+        _encounter("e-imp", "Hospital admission (procedure)", "2017-03-01",
+                   "233604007", "Pneumonia (disorder)", cls="IMP"),
         _encounter("e-bron", "Encounter for symptom (procedure)", "2018-01-10", *BRONCHITIS),
         _condition("c-bron", *BRONCHITIS, "2018-01-10", end="2018-01-24"),
         {

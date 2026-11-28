@@ -1,4 +1,4 @@
-"""Wire steps 1-8 together: Synthea bundle -> ground-truth ``Case``s.
+"""Wire steps 1-9 together: Synthea bundle -> ground-truth ``Case``s.
 
 CLI: ``uv run generate-cases --patients 10 --seed 1`` writes one JSON per case to
 ``modules/case_generation/synthea/cases/``.
@@ -15,7 +15,7 @@ from case_generation import synthea
 from case_generation.anchor import Visit, candidate_visits, cut_off
 from case_generation.fhir import PatientBundle, load_bundle
 from case_generation.character import draw_character
-from case_generation.llm import CaseLLM, OfflineCaseLLM, OpenAICaseLLM
+from case_generation.llm import CaseLLM, OfflineCaseLLM, OpenAICaseLLM, present_symptoms
 from case_generation.organize import (
     active_illnesses,
     base_profile,
@@ -41,11 +41,14 @@ def build_case(bundle: PatientBundle, visit: Visit, symptoms: SymptomIndex,
     # Step 6: seeded per case, so re-running gives the same character.
     character = draw_character(random.Random(f"{seed}:{case_id}"), facts, illnesses)
 
-    # Steps 7-8 (LLM).
+    # Steps 7-9 (LLM).
     profile = base_profile(known, visit.date, facts)
     fill = llm.fill_profile(profile, facts, illnesses)
-    profile.occupation, profile.lifestyle = fill.occupation, fill.lifestyle
-    main = llm.pick_main_symptoms(reason.symptoms, character, profile)
+    profile.occupation, profile.lifestyle = fill.occupation, fill.lifestyle_model()
+    # Severity 0 = absent; if Synthea marked all absent, fall back to the full list.
+    leading = present_symptoms(reason.symptoms) or reason.symptoms
+    main = llm.pick_main_symptoms(leading, character, profile)
+    present = llm.describe_present_illness(reason, main, character, profile)
 
     return Case(
         id=case_id,
@@ -54,6 +57,7 @@ def build_case(bundle: PatientBundle, visit: Visit, symptoms: SymptomIndex,
         reason_for_visit=reason,
         active_illnesses=illnesses,
         main_symptoms=main,
+        present_illness=present,
         profile=profile,
         character=character,
         history=history(known, visit.date),

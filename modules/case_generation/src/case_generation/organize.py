@@ -12,8 +12,10 @@ from shared import (
     Event,
     Findings,
     History,
+    Hospitalization,
     Illness,
     Measurement,
+    Medication,
     PastCondition,
     Profile,
     Sex,
@@ -118,6 +120,58 @@ def _events(records: Iterable[Record]) -> list[Event]:
     return list(events.values())
 
 
+_PERIOD_UNITS = {"h": "hour", "d": "day", "wk": "week", "mo": "month", "a": "year"}
+HOSPITAL_CLASSES = {"IMP": "inpatient", "EMER": "emergency"}
+
+
+def _frequency(raw: dict[str, Any]) -> str | None:
+    """dosageInstruction timing -> "1x per day", "2x per 3 days"; None if missing."""
+    repeat = ((raw.get("dosageInstruction") or [{}])[0].get("timing") or {}).get("repeat")
+    if not repeat or "frequency" not in repeat or repeat.get("periodUnit") not in _PERIOD_UNITS:
+        return None
+    period = repeat.get("period", 1)
+    period = int(period) if period == int(period) else period
+    unit = _PERIOD_UNITS[repeat["periodUnit"]]
+    per = unit if period == 1 else f"{period} {unit}s"
+    return f"{repeat['frequency']}x per {per}"
+
+
+def _medications(records: Iterable[Record]) -> list[Medication]:
+    """Like ``_events``, keeping reason and dosage of the latest prescription."""
+    meds: dict[str, Medication] = {}
+    for r in sorted(records, key=lambda r: r.start):
+        name = clean(r.display)
+        reason = (r.raw.get("reasonReference") or [{}])[0].get("display")
+        dosage = (r.raw.get("dosageInstruction") or [{}])[0]
+        first = meds.get(name)
+        meds[name] = Medication(
+            name=name,
+            first_date=first.first_date if first else r.start,
+            last_date=r.start,
+            count=first.count + 1 if first else 1,
+            reason=clean(reason) if reason else None,
+            frequency=_frequency(r.raw),
+            as_needed=bool(dosage.get("asNeededBoolean", False)),
+        )
+    return list(meds.values())
+
+
+def _hospitalizations(bundle: PatientBundle, visit_date: date) -> list[Hospitalization]:
+    """Inpatient stays and emergency visits before today (today's are its outcome)."""
+    stays = []
+    for e in sorted(bundle.of_type("Encounter"), key=lambda e: e.start or visit_date):
+        kind = HOSPITAL_CLASSES.get((e.raw.get("class") or {}).get("code"))
+        if kind is None or e.start is None or e.start >= visit_date:
+            continue
+        reason = ((e.raw.get("reasonCode") or [{}])[0].get("coding") or [{}])[0].get("display")
+        stays.append(
+            Hospitalization(
+                kind=kind, reason=clean(reason) if reason else None, start=e.start, end=e.end
+            )
+        )
+    return stays
+
+
 def history(bundle: PatientBundle, visit_date: date) -> History:
     past = [
         PastCondition(name=clean(c.display), onset=c.start, end=c.end)
@@ -126,11 +180,12 @@ def history(bundle: PatientBundle, visit_date: date) -> History:
     ]
     return History(
         past_conditions=past,
-        medications=_events(bundle.of_type("MedicationRequest")),
+        medications=_medications(bundle.of_type("MedicationRequest")),
         allergies=sorted({clean(a.display) for a in bundle.of_type("AllergyIntolerance")}),
         procedures=_events(bundle.of_type("Procedure")),
         immunizations=_events(bundle.of_type("Immunization")),
         care_plans=sorted({clean(c.display) for c in bundle.of_type("CarePlan")}),
+        hospitalizations=_hospitalizations(bundle, visit_date),
     )
 
 

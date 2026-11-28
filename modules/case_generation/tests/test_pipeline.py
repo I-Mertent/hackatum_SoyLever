@@ -1,12 +1,20 @@
 import random
 from datetime import date
 
-from shared import Character, Findings, Symptom, Worry
+from shared import Character, Findings, Illness, Symptom, Worry
 
 from case_generation.anchor import candidate_visits, cut_off
 from case_generation.character import draw_character
 from case_generation.fhir import load_bundle
-from case_generation.llm import OfflineCaseLLM, ProfileFill, validate_main_symptoms
+from case_generation.llm import (
+    LifestyleFill,
+    OfflineCaseLLM,
+    PresentIllnessFill,
+    ProfileFill,
+    SelfTreatmentFill,
+    validate_main_symptoms,
+    validate_present_illness,
+)
 from case_generation.organize import active_illnesses, findings, history
 from case_generation.pipeline import build_cases
 from case_generation.symptoms import SymptomIndex, parse_symptoms
@@ -52,8 +60,8 @@ def test_cut_off_hides_the_future(synthea_output):
     # resolution after the visit is unknown
     bron = next(r for r in known.records if r.id == "c-bron")
     assert bron.end is None
-    # treatment of today is the visit's outcome
-    assert not known.of_type("MedicationRequest")
+    # treatment of today is the visit's outcome; earlier prescriptions stay
+    assert [m.id for m in known.of_type("MedicationRequest")] == ["m-met"]
 
 
 def test_illness_resolved_on_visit_day_is_still_active(synthea_output):
@@ -73,10 +81,19 @@ def test_medical_and_social_are_split(synthea_output):
         "Acute bronchitis",
         "Gingivitis",
     ]
-    assert [m.name for m in history(known, day).medications] == [
-        "Acetaminophen 325 MG Oral Tablet"
+    meds = history(known, day).medications
+    assert [m.name for m in meds] == [
+        "24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet",
+        "Acetaminophen 325 MG Oral Tablet",
     ]
+    assert (meds[0].reason, meds[0].frequency, meds[0].as_needed) == (
+        "Prediabetes", "2x per day", False
+    )
+    assert meds[0].first_date == date(2016, 2, 1)
+    assert meds[1].reason is None and meds[1].frequency is None
     assert facts.vitals[0].value == "72"  # latest heart rate *before* the visit
+    [stay] = history(known, day).hospitalizations
+    assert (stay.kind, stay.reason, stay.start) == ("inpatient", "Pneumonia", date(2017, 3, 1))
 
 
 def test_character_is_seeded_and_biased():
@@ -97,6 +114,40 @@ def test_main_symptoms_are_validated():
     assert validate_main_symptoms(["Headache"], symptoms) == ["Cough"]
 
 
+def _lifestyle(**kwargs):
+    return LifestyleFill(**({"diet": None, "exercise": None, "sleep": None,
+                             "hobbies": []} | kwargs))
+
+
+def _present_fill(**kwargs):
+    return PresentIllnessFill(**({
+        "onset_days_before_visit": 3, "quality": None, "location": None,
+        "radiation": None, "precipitating": None, "aggravating": None,
+        "alleviating": None, "self_treatment": [],
+    } | kwargs))
+
+
+def test_present_illness_never_names_the_diagnosis():
+    sinusitis = Illness(
+        name="Viral sinusitis", snomed_code="444814009", onset=date(2020, 9, 1),
+        symptoms=[Symptom(name="Sinus Pain", severity=70)],
+    )
+    fill = _present_fill(
+        quality="pressure, like my sinusitis from last year",  # leaks -> cut
+        location="behind the eyes and around the sinus area",  # "sinus" is a symptom word
+        onset_days_before_visit=-2,  # nonsense -> unknown
+        self_treatment=[
+            SelfTreatmentFill(what="ibuprofen", how_often="twice a day", effect="helps a bit"),
+            SelfTreatmentFill(what="sinusitis spray", how_often=None, effect=None),
+        ],
+    )
+    present = validate_present_illness(fill, sinusitis)
+    assert present.quality is None
+    assert present.location == "behind the eyes and around the sinus area"
+    assert present.onset_days_before_visit is None
+    assert [t.what for t in present.self_treatment] == ["ibuprofen"]
+
+
 class FakeLLM(OfflineCaseLLM):
     def __init__(self):
         super().__init__()
@@ -104,7 +155,7 @@ class FakeLLM(OfflineCaseLLM):
 
     def fill_profile(self, profile, findings, illnesses):
         self.profile_inputs.append((profile, findings, illnesses))
-        return ProfileFill(occupation="teacher", lifestyle=["jogs on Sundays"])
+        return ProfileFill(occupation="teacher", lifestyle=_lifestyle(hobbies=["jogging"]))
 
     def pick_main_symptoms(self, symptoms, character: Character, profile):
         return [symptoms[0].name]
@@ -119,9 +170,11 @@ def test_build_cases_end_to_end(synthea_output):
     assert first.profile.name == "Anna Smith"
     assert first.profile.age == 27
     assert first.profile.occupation == "teacher"
+    assert first.profile.lifestyle.hobbies == ["jogging"]
     assert first.reason_for_visit.name == "Acute bronchitis"
     assert first.main_symptoms == ["Cough"]
-    assert first.history.medications == []  # prescribed at this visit -> cut
+    # acetaminophen was prescribed at this visit -> cut
+    assert [m.reason for m in first.history.medications] == ["Prediabetes"]
     # same seed, same characters
     assert [c.character for c in build_cases(fhir_dir, csv_path, FakeLLM(), seed=1)] == [
         c.character for c in cases
@@ -157,7 +210,7 @@ def test_openai_calls_record_tokens():
         output_tokens_details=SimpleNamespace(reasoning_tokens=20),
     )
     response = SimpleNamespace(
-        output_parsed=ProfileFill(occupation="baker", lifestyle=[]), usage=usage
+        output_parsed=ProfileFill(occupation="baker", lifestyle=_lifestyle()), usage=usage
     )
     llm = OpenAICaseLLM.__new__(OpenAICaseLLM)  # skip key check, no network
     llm.model, llm.tokens = "test-model", TokenCounter()
@@ -168,3 +221,13 @@ def test_openai_calls_record_tokens():
     step = llm.tokens.steps["fill_profile"]
     assert (step.calls, step.input_tokens, step.cached_input_tokens) == (1, 300, 100)
     assert (step.output_tokens, step.reasoning_tokens) == (50, 20)
+
+    response.output_parsed = _present_fill(quality="dull ache")
+    illness = Illness(name="Acute bronchitis", snomed_code="10509002", onset=date(2018, 1, 10))
+    present = llm.describe_present_illness(
+        illness, [], Character(talkativeness="normal", worry="calm", openness="open",
+                               attitude="trusting", health_knowledge="low"),
+        Profile(name="A", age=30, sex=Sex.FEMALE),
+    )
+    assert present.quality == "dull ache"
+    assert llm.tokens.steps["describe_present_illness"].calls == 1
