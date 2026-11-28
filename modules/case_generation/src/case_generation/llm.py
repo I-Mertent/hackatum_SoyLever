@@ -13,7 +13,7 @@ import os
 from typing import Protocol
 
 from pydantic import BaseModel
-from shared import Character, Findings, Illness, Profile, Symptom
+from shared import Character, Findings, Illness, Profile, Symptom, TokenCounter
 
 
 class ProfileFill(BaseModel):
@@ -26,6 +26,8 @@ class MainSymptoms(BaseModel):
 
 
 class CaseLLM(Protocol):
+    tokens: TokenCounter
+
     def fill_profile(
         self, profile: Profile, findings: Findings, illnesses: list[Illness]
     ) -> ProfileFill: ...
@@ -79,14 +81,25 @@ class OpenAICaseLLM:
         if not os.environ.get("OPENAI_API_KEY"):
             raise RuntimeError("Set OPENAI_API_KEY, or run with --no-llm.")
         self.client = OpenAI()
+        self.tokens = TokenCounter()
 
-    def _ask[T: BaseModel](self, instructions: str, data: dict, schema: type[T]) -> T:
+    def _ask[T: BaseModel](
+        self, step: str, instructions: str, data: dict, schema: type[T]
+    ) -> T:
         response = self.client.responses.parse(
             model=self.model,
             instructions=instructions,
             input=json.dumps(data, default=str, indent=1),
             text_format=schema,
         )
+        if usage := response.usage:
+            self.tokens.add(
+                step,
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+                cached_input_tokens=getattr(usage.input_tokens_details, "cached_tokens", 0) or 0,
+                reasoning_tokens=getattr(usage.output_tokens_details, "reasoning_tokens", 0) or 0,
+            )
         if response.output_parsed is None:
             raise RuntimeError(f"LLM returned no {schema.__name__}")
         return response.output_parsed
@@ -103,7 +116,7 @@ class OpenAICaseLLM:
             "questionnaire_answers": findings.survey,
             "current_illnesses": [i.name for i in illnesses],
         }
-        return self._ask(PROFILE_INSTRUCTIONS, data, ProfileFill)
+        return self._ask("fill_profile", PROFILE_INSTRUCTIONS, data, ProfileFill)
 
     def pick_main_symptoms(
         self, symptoms: list[Symptom], character: Character, profile: Profile
@@ -113,12 +126,17 @@ class OpenAICaseLLM:
             "character": character.model_dump(),
             "profile": profile.model_dump(include={"age", "sex", "occupation", "lifestyle"}),
         }
-        chosen = self._ask(MAIN_SYMPTOM_INSTRUCTIONS, data, MainSymptoms).main_symptoms
+        chosen = self._ask(
+            "pick_main_symptoms", MAIN_SYMPTOM_INSTRUCTIONS, data, MainSymptoms
+        ).main_symptoms
         return validate_main_symptoms(chosen, symptoms)
 
 
 class OfflineCaseLLM:
     """No LLM: occupation unknown, the two most severe symptoms lead."""
+
+    def __init__(self) -> None:
+        self.tokens = TokenCounter()  # stays empty
 
     def fill_profile(
         self, profile: Profile, findings: Findings, illnesses: list[Illness]

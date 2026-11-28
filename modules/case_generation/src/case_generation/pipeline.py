@@ -103,3 +103,4 @@ def main() -> None:
     cases = build_cases(synthea.FHIR_DIR, synthea.SYMPTOMS_CSV, llm, args.seed, args.limit)
     write_cases(cases, CASES_DIR)
     print(f"Wrote {len(cases)} cases to {CASES_DIR}")
+    print(llm.tokens.summary())

@@ -55,6 +55,17 @@ data models.
 - Frontend: `cd frontend && npm run dev` serves on :5173 and proxies `/api` to :8000.
   Run `npm run build` to type-check and build.
 
+## LLM calls: always count tokens
+
+- **Every LLM call must record its token usage** in a `shared.TokenCounter`
+  (`modules/shared/src/shared/usage.py`), under a step name that says what the call
+  is for (e.g. `fill_profile`). Record input, cached input, output and reasoning
+  tokens from the provider's usage field.
+- Every command or run that makes LLM calls prints `counter.summary()` at the end.
+- Example: `OpenAICaseLLM._ask` in `modules/case_generation/src/case_generation/llm.py`.
+- Test that usage is recorded with a fake client (no network, no API key), as in
+  `modules/case_generation/tests/test_pipeline.py`.
+
 ## Website (part 3)
 
 The page has three tiles: patient intake info (left), the chat (centre) and the

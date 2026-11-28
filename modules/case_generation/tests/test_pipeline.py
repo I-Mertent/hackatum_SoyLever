@@ -99,6 +99,7 @@ def test_main_symptoms_are_validated():
 
 class FakeLLM(OfflineCaseLLM):
     def __init__(self):
+        super().__init__()
         self.profile_inputs = []
 
     def fill_profile(self, profile, findings, illnesses):
@@ -125,3 +126,45 @@ def test_build_cases_end_to_end(synthea_output):
     assert [c.character for c in build_cases(fhir_dir, csv_path, FakeLLM(), seed=1)] == [
         c.character for c in cases
     ]
+
+
+def test_token_counter_sums_per_step_and_total():
+    from shared import TokenCounter
+
+    counter = TokenCounter()
+    counter.add("fill_profile", input_tokens=100, output_tokens=20, cached_input_tokens=40)
+    counter.add("fill_profile", input_tokens=110, output_tokens=25)
+    counter.add("pick_main_symptoms", input_tokens=80, output_tokens=10, reasoning_tokens=6)
+    assert counter.steps["fill_profile"].calls == 2
+    assert counter.steps["fill_profile"].total_tokens == 255
+    assert counter.total.calls == 3
+    assert counter.total.total_tokens == 345
+    assert counter.total.cached_input_tokens == 40
+    assert "TOTAL" in counter.summary()
+
+
+def test_openai_calls_record_tokens():
+    from types import SimpleNamespace
+
+    from shared import Profile, Sex, TokenCounter
+
+    from case_generation.llm import OpenAICaseLLM
+
+    usage = SimpleNamespace(
+        input_tokens=300,
+        output_tokens=50,
+        input_tokens_details=SimpleNamespace(cached_tokens=100),
+        output_tokens_details=SimpleNamespace(reasoning_tokens=20),
+    )
+    response = SimpleNamespace(
+        output_parsed=ProfileFill(occupation="baker", lifestyle=[]), usage=usage
+    )
+    llm = OpenAICaseLLM.__new__(OpenAICaseLLM)  # skip key check, no network
+    llm.model, llm.tokens = "test-model", TokenCounter()
+    llm.client = SimpleNamespace(
+        responses=SimpleNamespace(parse=lambda **kwargs: response)
+    )
+    llm.fill_profile(Profile(name="A", age=30, sex=Sex.FEMALE), Findings(), [])
+    step = llm.tokens.steps["fill_profile"]
+    assert (step.calls, step.input_tokens, step.cached_input_tokens) == (1, 300, 100)
+    assert (step.output_tokens, step.reasoning_tokens) == (50, 20)

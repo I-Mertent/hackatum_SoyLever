@@ -19,6 +19,7 @@ from shared.case import (
 )
 from shared.models import ChatMessage, Notes, PatientIntake, Role, Sex, Vitals
 from shared.responder import PatientResponder
+from shared.usage import StepUsage, TokenCounter
 
 __all__ = [
     "Attitude",
@@ -39,8 +40,10 @@ __all__ = [
     "Profile",
     "Role",
     "Sex",
+    "StepUsage",
     "Symptom",
     "Talkativeness",
+    "TokenCounter",
     "Vitals",
     "Worry",
 ]
