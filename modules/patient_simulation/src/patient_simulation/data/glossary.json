@@ -1,11 +1,253 @@
 {
  "entries": {
+  "allergy": {
+   "Allergic disposition": {
+    "plain": {
+     "low": "gets allergies easily",
+     "medium": "prone to allergies",
+     "reads_up_online": "allergic predisposition"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Animal dander (substance)": {
+    "plain": {
+     "low": "allergy to flakes from animals",
+     "medium": "pet dander allergy",
+     "reads_up_online": "animal dander allergy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Bee venom (substance)": {
+    "plain": {
+     "low": "allergy to bee stings",
+     "medium": "bee sting allergy",
+     "reads_up_online": "bee venom allergy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fish (substance)": {
+    "plain": {
+     "low": "allergy to fish",
+     "medium": "fish allergy",
+     "reads_up_online": "fish allergy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Grass pollen (substance)": {
+    "plain": {
+     "low": "allergy to pollen from grass",
+     "medium": "grass pollen allergy",
+     "reads_up_online": "grass pollen allergy"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "House dust mite (organism)": {
+    "plain": {
+     "low": "allergy to bugs in dust",
+     "medium": "dust mite allergy",
+     "reads_up_online": "house dust mite allergy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Latex (substance)": {
+    "plain": {
+     "low": "allergy to natural rubber",
+     "medium": "latex allergy",
+     "reads_up_online": "natural rubber latex allergy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Mold (organism)": {
+    "plain": {
+     "low": "allergy to mold",
+     "medium": "mold allergy",
+     "reads_up_online": "mold allergy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Tree pollen (substance)": {
+    "plain": {
+     "low": "allergy to pollen from trees",
+     "medium": "tree pollen allergy",
+     "reads_up_online": "tree pollen allergy"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Wheat (substance)": {
+    "plain": {
+     "low": "allergy to wheat",
+     "medium": "wheat allergy",
+     "reads_up_online": "wheat allergy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   }
+  },
   "condition": {
+   "Abnormal findings diagnostic imaging heart+coronary circulat": {
+    "plain": {
+     "low": "something unusual on heart pictures",
+     "medium": "abnormal heart scan result",
+     "reads_up_online": "abnormal cardiac or coronary imaging"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Accretion on tooth": {
+    "plain": {
+     "low": "buildup on a tooth",
+     "medium": "buildup on teeth",
+     "reads_up_online": "dental deposits"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acute allergic reaction": {
+    "plain": {
+     "low": "sudden flare of an allergy",
+     "medium": "sudden allergic reaction",
+     "reads_up_online": "acute allergic reaction"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acute bacterial sinusitis": {
+    "plain": {
+     "low": "short spell of stuffiness and pressure",
+     "medium": "bacterial sinus infection",
+     "reads_up_online": "acute bacterial sinusitis"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acute bronchitis": {
+    "plain": {
+     "low": "a chest cold",
+     "medium": "a bout of bronchitis",
+     "reads_up_online": "acute bronchitis"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acute deep venous thrombosis": {
+    "plain": {
+     "low": "new blood clot deep inside",
+     "medium": "new clot in a deep vein",
+     "reads_up_online": "acute deep vein thrombosis"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acute infective cystitis": {
+    "plain": {
+     "low": "germs in the pee pouch",
+     "medium": "bladder infection",
+     "reads_up_online": "acute infectious cystitis"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acute respiratory failure": {
+    "plain": {
+     "low": "suddenly unable to breathe properly",
+     "medium": "sudden failure to breathe adequately",
+     "reads_up_online": "acute respiratory failure"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acute viral pharyngitis": {
+    "plain": {
+     "low": "sore throat from a bug",
+     "medium": "sore throat from a virus",
+     "reads_up_online": "acute viral pharyngitis"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Anemia": {
     "plain": {
      "low": "too few red blood cells",
      "medium": "low red blood cell count",
      "reads_up_online": "anemia"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Atopic dermatitis": {
+    "plain": {
+     "low": "itchy, dry patches of skin",
+     "medium": "eczema",
+     "reads_up_online": "atopic dermatitis"
     },
     "severity": "moderate",
     "memorable": true,
@@ -25,11 +267,179 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Childhood asthma": {
+    "plain": {
+     "low": "childhood wheezing and trouble breathing",
+     "medium": "asthma as a child",
+     "reads_up_online": "childhood asthma"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Chronic congestive heart failure": {
+    "plain": {
+     "low": "heart too weak to pump well",
+     "medium": "long-term heart failure",
+     "reads_up_online": "chronic congestive heart failure"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Chronic low back pain": {
+    "plain": {
+     "low": "ongoing ache in lower back",
+     "medium": "ongoing lower back pain",
+     "reads_up_online": "chronic low back pain"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Chronic neck pain": {
+    "plain": {
+     "low": "neck that keeps hurting",
+     "medium": "ongoing neck pain",
+     "reads_up_online": "chronic neck pain"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Chronic pain": {
+    "plain": {
+     "low": "pain that doesn't go away",
+     "medium": "long-term pain",
+     "reads_up_online": "chronic pain"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Chronic sinusitis": {
+    "plain": {
+     "low": "lasting stuffy nose and pressure",
+     "medium": "long-term sinus trouble",
+     "reads_up_online": "chronic sinusitis"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Cracked tooth": {
     "plain": {
      "low": "a crack in a tooth",
      "medium": "cracked tooth",
      "reads_up_online": "cracked tooth"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Dental caries": {
+    "plain": {
+     "low": "holes in teeth",
+     "medium": "cavities",
+     "reads_up_online": "dental caries"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Diabetes mellitus type 2": {
+    "plain": {
+     "low": "blood sugar stays too high",
+     "medium": "type 2 diabetes",
+     "reads_up_online": "type 2 diabetes mellitus"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Disease caused by severe acute respiratory syndrome coronavirus 2": {
+    "plain": {
+     "low": "a bout of COVID",
+     "medium": "COVID infection",
+     "reads_up_online": "COVID-19"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fatigue": {
+    "plain": {
+     "low": "feeling worn out",
+     "medium": "very low energy",
+     "reads_up_online": "fatigue"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fever": {
+    "plain": {
+     "low": "feeling hotter than usual",
+     "medium": "a high temperature",
+     "reads_up_online": "fever"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fibromyalgia": {
+    "plain": {
+     "low": "lasting aches all over",
+     "medium": "fibromyalgia pain",
+     "reads_up_online": "fibromyalgia"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fracture of bone": {
+    "plain": {
+     "low": "broken bone",
+     "medium": "broken bone",
+     "reads_up_online": "bone fracture"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fracture of rib": {
+    "plain": {
+     "low": "broken rib",
+     "medium": "broken rib",
+     "reads_up_online": "rib fracture"
     },
     "severity": "moderate",
     "memorable": true,
@@ -49,11 +459,95 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "History of tubal ligation": {
+    "plain": {
+     "low": "tubes tied in the past",
+     "medium": "had tubes tied",
+     "reads_up_online": "prior tubal ligation"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": null
+   },
    "Hyperlipidemia": {
     "plain": {
      "low": "too much fat in blood",
      "medium": "high cholesterol",
      "reads_up_online": "hyperlipidemia"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Hypertriglyceridemia": {
+    "plain": {
+     "low": "too much fat in blood",
+     "medium": "high triglycerides",
+     "reads_up_online": "hypertriglyceridemia"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Hypoxemia": {
+    "plain": {
+     "low": "not enough oxygen in blood",
+     "medium": "low blood oxygen",
+     "reads_up_online": "hypoxemia"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Impacted molars": {
+    "plain": {
+     "low": "back teeth stuck under gums",
+     "medium": "back teeth that can't emerge",
+     "reads_up_online": "impacted molars"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Ischemic heart disease": {
+    "plain": {
+     "low": "too little blood reaching heart",
+     "medium": "poor blood flow to heart",
+     "reads_up_online": "ischemic heart disease"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Laceration - injury": {
+    "plain": {
+     "low": "a cut in the skin",
+     "medium": "a cut",
+     "reads_up_online": "skin laceration"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Laceration of hand": {
+    "plain": {
+     "low": "cut on the hand",
+     "medium": "hand cut",
+     "reads_up_online": "hand laceration"
     },
     "severity": "moderate",
     "memorable": true,
@@ -73,6 +567,54 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Metabolic syndrome X": {
+    "plain": {
+     "low": "high blood sugar, pressure, fats",
+     "medium": "cluster of heart risk factors",
+     "reads_up_online": "metabolic syndrome"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Nonproliferative diabetic retinopathy due to type II diabetes mellitus": {
+    "plain": {
+     "low": "high blood sugar damaging eyesight",
+     "medium": "eye damage from type 2 diabetes",
+     "reads_up_online": "type 2 nonproliferative diabetic retinopathy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Normal pregnancy": {
+    "plain": {
+     "low": "expecting a baby",
+     "medium": "pregnancy going as expected",
+     "reads_up_online": "uncomplicated pregnancy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": null
+   },
+   "Otitis media": {
+    "plain": {
+     "low": "ear infection",
+     "medium": "middle ear infection",
+     "reads_up_online": "otitis media"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Past pregnancy history of miscarriage": {
     "plain": {
      "low": "lost a pregnancy before",
@@ -85,6 +627,30 @@
     "gynecologic": true,
     "procedure_type": null
    },
+   "Perennial allergic rhinitis": {
+    "plain": {
+     "low": "stuffy nose all year",
+     "medium": "year-round nose allergies",
+     "reads_up_online": "perennial allergic rhinitis"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Perennial allergic rhinitis with seasonal variation": {
+    "plain": {
+     "low": "stuffy nose worse some seasons",
+     "medium": "year-round allergies with seasonal flare-ups",
+     "reads_up_online": "perennial rhinitis with seasonal flares"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Periapical abscess without sinus": {
     "plain": {
      "low": "pus around a tooth root",
@@ -92,6 +658,18 @@
      "reads_up_online": "periapical abscess without drainage"
     },
     "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Pneumonia": {
+    "plain": {
+     "low": "bad infection in the lungs",
+     "medium": "lung infection",
+     "reads_up_online": "pneumonia"
+    },
+    "severity": "major",
     "memorable": true,
     "sensitive": false,
     "gynecologic": false,
@@ -109,11 +687,35 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Pre-eclampsia": {
+    "plain": {
+     "low": "dangerously high blood pressure while pregnant",
+     "medium": "serious pregnancy-related high blood pressure",
+     "reads_up_online": "pre-eclampsia"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": null
+   },
    "Prediabetes": {
     "plain": {
      "low": "blood sugar higher than normal",
      "medium": "borderline high blood sugar",
      "reads_up_online": "prediabetes"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Primary fibromyalgia syndrome": {
+    "plain": {
+     "low": "lasting aches all over",
+     "medium": "long-term widespread body pain",
+     "reads_up_online": "primary fibromyalgia"
     },
     "severity": "moderate",
     "memorable": true,
@@ -133,6 +735,150 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Respiratory distress": {
+    "plain": {
+     "low": "struggling to breathe",
+     "medium": "severe trouble breathing",
+     "reads_up_online": "respiratory distress"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Sepsis caused by virus": {
+    "plain": {
+     "low": "dangerous reaction to a virus",
+     "medium": "life-threatening reaction to a virus",
+     "reads_up_online": "viral sepsis"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Serving in military service": {
+    "plain": {
+     "low": "serving in the military",
+     "medium": "military service",
+     "reads_up_online": "currently serving in the military"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Severe anxiety (panic)": {
+    "plain": {
+     "low": "sudden waves of intense fear",
+     "medium": "severe anxiety with panic",
+     "reads_up_online": "severe anxiety with panic symptoms"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Sleep disorder": {
+    "plain": {
+     "low": "ongoing trouble with sleep",
+     "medium": "sleep problems",
+     "reads_up_online": "sleep disorder"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Sterilization requested": {
+    "plain": {
+     "low": "asking for permanent birth control",
+     "medium": "request for permanent birth control",
+     "reads_up_online": "request for sterilization"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": null
+   },
+   "Streptococcal sore throat": {
+    "plain": {
+     "low": "sore throat from germs",
+     "medium": "strep throat",
+     "reads_up_online": "streptococcal throat infection"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Suspected disease caused by Severe acute respiratory coronavirus 2": {
+    "plain": {
+     "low": "might have COVID",
+     "medium": "possible COVID",
+     "reads_up_online": "suspected COVID-19"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Suspected lung cancer": {
+    "plain": {
+     "low": "might be lung cancer",
+     "medium": "possible lung cancer",
+     "reads_up_online": "suspected lung cancer"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Suspected prostate cancer": {
+    "plain": {
+     "low": "might be prostate cancer",
+     "medium": "possible prostate cancer",
+     "reads_up_online": "suspected prostate cancer"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Tooth eruption disorder": {
+    "plain": {
+     "low": "teeth not coming in right",
+     "medium": "problems with teeth coming in",
+     "reads_up_online": "tooth eruption disorder"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Unhealthy alcohol drinking behavior": {
+    "plain": {
+     "low": "drinking too much",
+     "medium": "risky drinking habits",
+     "reads_up_online": "unhealthy alcohol use"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Viral sinusitis": {
     "plain": {
      "low": "stuffy, aching face after cold",
@@ -147,6 +893,234 @@
    }
   },
   "medication": {
+   "21 DAY ethinyl estradiol 0.000625 MG/HR / etonogestrel 0.005 MG/HR Vaginal System [NuvaRing]": {
+    "plain": {
+     "low": "ring to prevent pregnancy",
+     "medium": "birth control ring",
+     "reads_up_online": "NuvaRing vaginal ring"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": null
+   },
+   "24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet": {
+    "plain": {
+     "low": "long-lasting blood sugar pill",
+     "medium": "long-acting metformin",
+     "reads_up_online": "extended-release metformin"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "24 HR metoprolol succinate 100 MG Extended Release Oral Tablet": {
+    "plain": {
+     "low": "long-lasting heart and pressure pill",
+     "medium": "long-acting metoprolol",
+     "reads_up_online": "extended-release metoprolol succinate"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acetaminophen 160 MG Chewable Tablet": {
+    "plain": {
+     "low": "chewable for aches or fever",
+     "medium": "chewable pain and fever medicine",
+     "reads_up_online": "chewable acetaminophen"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acetaminophen 21.7 MG/ML / Dextromethorphan Hydrobromide 1 MG/ML / doxylamine succinate 0.417 MG/ML Oral Solution": {
+    "plain": {
+     "low": "nighttime liquid for coughs and colds",
+     "medium": "nighttime cold and cough liquid",
+     "reads_up_online": "acetaminophen, dextromethorphan, and doxylamine liquid"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acetaminophen 325 MG Oral Tablet": {
+    "plain": {
+     "low": "pill for aches or fever",
+     "medium": "pain and fever pill",
+     "reads_up_online": "acetaminophen tablet"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Acetaminophen 325 MG Oral Tablet [Tylenol]": {
+    "plain": {
+     "low": "pill for aches or fever",
+     "medium": "Tylenol for pain or fever",
+     "reads_up_online": "Tylenol acetaminophen tablet"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet": {
+    "plain": {
+     "low": "pill to fight an infection",
+     "medium": "amoxicillin combination antibiotic",
+     "reads_up_online": "amoxicillin-clavulanate tablet"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Amoxicillin 500 MG Oral Tablet": {
+    "plain": {
+     "low": "pill to fight an infection",
+     "medium": "amoxicillin antibiotic pill",
+     "reads_up_online": "amoxicillin tablet"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Clopidogrel 75 MG Oral Tablet": {
+    "plain": {
+     "low": "pill to stop clots forming",
+     "medium": "clopidogrel blood thinner",
+     "reads_up_online": "clopidogrel antiplatelet tablet"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Community": {
+    "plain": {
+     "low": "care close to home",
+     "medium": "community care",
+     "reads_up_online": "community care setting"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Ibuprofen 100 MG Oral Tablet": {
+    "plain": {
+     "low": "pill for aches or swelling",
+     "medium": "ibuprofen pain reliever",
+     "reads_up_online": "ibuprofen tablet"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Ibuprofen 200 MG Oral Tablet": {
+    "plain": {
+     "low": "pill for aches or swelling",
+     "medium": "ibuprofen pain reliever",
+     "reads_up_online": "ibuprofen tablet"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Inpatient": {
+    "plain": {
+     "low": "staying in the hospital",
+     "medium": "hospital stay",
+     "reads_up_online": "inpatient care setting"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Loratadine 5 MG Chewable Tablet": {
+    "plain": {
+     "low": "chewable for sneezing and itching",
+     "medium": "chewable allergy medicine",
+     "reads_up_online": "chewable loratadine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "NDA020800 0.3 ML Epinephrine 1 MG/ML Auto-Injector": {
+    "plain": {
+     "low": "emergency shot for bad reactions",
+     "medium": "emergency allergy shot pen",
+     "reads_up_online": "epinephrine auto-injector"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Nitroglycerin 0.4 MG/ACTUAT Mucosal Spray": {
+    "plain": {
+     "low": "mouth spray for chest pain",
+     "medium": "nitroglycerin spray for chest pain",
+     "reads_up_online": "nitroglycerin spray for angina"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Outpatient": {
+    "plain": {
+     "low": "care without a hospital stay",
+     "medium": "outpatient visit",
+     "reads_up_online": "outpatient care setting"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Penicillin V Potassium 250 MG Oral Tablet": {
+    "plain": {
+     "low": "a pill for an infection",
+     "medium": "a penicillin pill",
+     "reads_up_online": "penicillin V potassium tablets"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Simvastatin 10 MG Oral Tablet": {
     "plain": {
      "low": "pill for fat in blood",
@@ -158,9 +1132,165 @@
     "sensitive": false,
     "gynecologic": false,
     "procedure_type": null
+   },
+   "Simvastatin 20 MG Oral Tablet": {
+    "plain": {
+     "low": "a pill for blood fats",
+     "medium": "a cholesterol pill",
+     "reads_up_online": "simvastatin tablets"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Vitamin B12 5 MG/ML Injectable Solution": {
+    "plain": {
+     "low": "a vitamin shot",
+     "medium": "a B12 shot",
+     "reads_up_online": "vitamin B12 injection"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "cetirizine hydrochloride 5 MG Oral Tablet": {
+    "plain": {
+     "low": "a pill for sneezing",
+     "medium": "an allergy pill",
+     "reads_up_online": "cetirizine tablets"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "nitrofurantoin, macrocrystals 25 MG / nitrofurantoin, monohydrate 75 MG Oral Capsule": {
+    "plain": {
+     "low": "a pill for painful peeing",
+     "medium": "a bladder infection antibiotic",
+     "reads_up_online": "nitrofurantoin monohydrate and macrocrystals"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "{24 (drospirenone 3 MG / ethinyl estradiol 0.02 MG Oral Tablet) / 4 (inert ingredients 1 MG Oral Tablet) } Pack [Yaz 28 Day]": {
+    "plain": {
+     "low": "pills to avoid getting pregnant",
+     "medium": "birth control pill pack",
+     "reads_up_online": "Yaz birth control pack"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": null
+   },
+   "{7 (ethinyl estradiol 0.035 MG / norgestimate 0.18 MG Oral Tablet) / 7 (ethinyl estradiol 0.035 MG / norgestimate 0.215 MG Oral Tablet) / 7 (ethinyl estradiol 0.035 MG / norgestimate 0.25 MG Oral Tablet) / 7 (inert ingredients 1 MG Oral Tablet) } Pack [Trinessa 28 Day]": {
+    "plain": {
+     "low": "pills to avoid getting pregnant",
+     "medium": "birth control pill pack",
+     "reads_up_online": "TriNessa birth control pack"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": null
    }
   },
   "procedure": {
+   "2-D cephalometric radiographic image - image capture only": {
+    "plain": {
+     "low": "picture of head and jaw",
+     "medium": "head and jaw X-ray",
+     "reads_up_online": "cephalometric X-ray, image only"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "Administration of vaccine product containing only Bordetella pertussis and Clostridium tetani and Corynebacterium diphtheriae antigens": {
+    "plain": {
+     "low": "shot against three illnesses",
+     "medium": "tetanus and whooping cough shot",
+     "reads_up_online": "diphtheria, tetanus, and pertussis vaccination"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Allergy screening test": {
+    "plain": {
+     "low": "check for things causing reactions",
+     "medium": "allergy test",
+     "reads_up_online": "allergy screening test"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Alpha-fetoprotein test - antenatal": {
+    "plain": {
+     "low": "blood check for baby's development",
+     "medium": "prenatal blood test for birth defects",
+     "reads_up_online": "prenatal alpha-fetoprotein test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "screening"
+   },
+   "Antenatal RhD antibody screening": {
+    "plain": {
+     "low": "blood check before baby's birth",
+     "medium": "Rh blood test during pregnancy",
+     "reads_up_online": "prenatal RhD antibody screen"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "screening"
+   },
+   "Antibiotic therapy": {
+    "plain": {
+     "low": "medicine to fight an infection",
+     "medium": "treatment with antibiotics",
+     "reads_up_online": "course of antibiotics"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Anticipatory guidance": {
+    "plain": {
+     "low": "advice on what to expect",
+     "medium": "advice for staying healthy",
+     "reads_up_online": "anticipatory guidance"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
    "Assessment of anxiety": {
     "plain": {
      "low": "questions about feeling worried",
@@ -209,6 +1339,138 @@
     "gynecologic": false,
     "procedure_type": "screening"
    },
+   "Assessment using Car, Relax, Alone, Forget, Friends, Trouble Screening Test": {
+    "plain": {
+     "low": "questions about drinking and drugs",
+     "medium": "alcohol and drug use questionnaire",
+     "reads_up_online": "CRAFFT substance use screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Assessment using Morse Fall Scale": {
+    "plain": {
+     "low": "check on chances of falling",
+     "medium": "fall risk check",
+     "reads_up_online": "Morse Fall Scale assessment"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Auscultation of the fetal heart": {
+    "plain": {
+     "low": "listening to the baby's heartbeat",
+     "medium": "baby's heartbeat check",
+     "reads_up_online": "fetal heart auscultation"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Biopsy of prostate": {
+    "plain": {
+     "low": "taking a sample below the bladder",
+     "medium": "prostate tissue sample",
+     "reads_up_online": "prostate biopsy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Blood group typing": {
+    "plain": {
+     "low": "check for blood type",
+     "medium": "blood type test",
+     "reads_up_online": "blood group typing"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Bone immobilization": {
+    "plain": {
+     "low": "keeping a hurt bone still",
+     "medium": "holding a bone in place",
+     "reads_up_online": "bone immobilization"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Brief general examination": {
+    "plain": {
+     "low": "a quick checkup",
+     "medium": "a quick physical exam",
+     "reads_up_online": "brief general exam"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Camera fundoscopy": {
+    "plain": {
+     "low": "pictures inside the eye",
+     "medium": "photos of the eye's inside",
+     "reads_up_online": "fundus photography"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Chlamydia antigen test": {
+    "plain": {
+     "low": "check for germs from sex",
+     "medium": "chlamydia test",
+     "reads_up_online": "chlamydia antigen test"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Colonoscopy": {
+    "plain": {
+     "low": "camera check inside the bowel",
+     "medium": "colon camera exam",
+     "reads_up_online": "colonoscopy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Cytopathology procedure, preparation of smear, genital source": {
+    "plain": {
+     "low": "checking a sample from down there",
+     "medium": "genital smear test",
+     "reads_up_online": "genital smear cytology"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
    "Depression screening": {
     "plain": {
      "low": "questions about feeling down",
@@ -221,11 +1483,371 @@
     "gynecologic": false,
     "procedure_type": "screening"
    },
+   "Depression screening using Patient Health Questionnaire Nine Item score": {
+    "plain": {
+     "low": "questions about feeling down",
+     "medium": "depression questionnaire",
+     "reads_up_online": "PHQ-9 depression screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Detection of chromosomal aneuploidy in prenatal amniotic fluid specimen using fluorescence in situ hybridization screening technique": {
+    "plain": {
+     "low": "testing the fluid around baby",
+     "medium": "chromosome check on pregnancy fluid",
+     "reads_up_online": "prenatal FISH screen on amniotic fluid"
+    },
+    "severity": "moderate",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "screening"
+   },
+   "Diabetic retinal eye exam": {
+    "plain": {
+     "low": "eye check for sugar damage",
+     "medium": "diabetes eye exam",
+     "reads_up_online": "diabetic retinal exam"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Digital examination of rectum": {
+    "plain": {
+     "low": "bottom check with a finger",
+     "medium": "rectal exam with a finger",
+     "reads_up_online": "digital rectal exam"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Discussion about signs and symptoms": {
+    "plain": {
+     "low": "talk about what feels wrong",
+     "medium": "talk about symptoms",
+     "reads_up_online": "discussion of signs and symptoms"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Evaluation of uterine fundal height": {
+    "plain": {
+     "low": "measuring the baby bump",
+     "medium": "belly measurement during pregnancy",
+     "reads_up_online": "fundal height measurement"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Face mask (physical object)": {
+    "plain": {
+     "low": "a face covering",
+     "medium": "a face mask",
+     "reads_up_online": "a medical face mask"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Fetal anatomy study": {
+    "plain": {
+     "low": "pictures to check baby's growth",
+     "medium": "detailed baby ultrasound",
+     "reads_up_online": "fetal anatomy ultrasound"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "screening"
+   },
+   "Gonorrhea infection titer test": {
+    "plain": {
+     "low": "check for germs from sex",
+     "medium": "gonorrhea test",
+     "reads_up_online": "gonorrhea titer test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Health risks education": {
+    "plain": {
+     "low": "advice about avoiding health problems",
+     "medium": "advice about health risks",
+     "reads_up_online": "health risk education"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Hemogram, automated, with red blood cells, white blood cells, hemoglobin, hematocrit, indices, platelet count, and manual white blood cell differential": {
+    "plain": {
+     "low": "check of what's in blood",
+     "medium": "complete blood count",
+     "reads_up_online": "CBC with manual differential"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Hepatitis B surface antigen measurement": {
+    "plain": {
+     "low": "blood check for a liver germ",
+     "medium": "hepatitis B blood test",
+     "reads_up_online": "hepatitis B surface antigen test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Hepatitis C antibody, confirmatory test": {
+    "plain": {
+     "low": "follow-up blood check for liver germs",
+     "medium": "follow-up hepatitis C blood test",
+     "reads_up_online": "confirmatory hepatitis C antibody test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "History and physical examination with evaluation and management of patient": {
+    "plain": {
+     "low": "health questions, checkup, and next steps",
+     "medium": "health history, exam, and care plan",
+     "reads_up_online": "history, physical exam, and management"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "History taking": {
+    "plain": {
+     "low": "questions about past health",
+     "medium": "review of health history",
+     "reads_up_online": "medical history taking"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Human immunodeficiency virus antigen test": {
+    "plain": {
+     "low": "blood test for HIV",
+     "medium": "early HIV blood test",
+     "reads_up_online": "HIV antigen test"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Human parturition, function (observable entity)": {
+    "plain": {
+     "low": "having a baby",
+     "medium": "giving birth",
+     "reads_up_online": "labor and delivery"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Indirect gonioscopy": {
+    "plain": {
+     "low": "checking where eye fluid drains",
+     "medium": "eye drainage check with mirrors",
+     "reads_up_online": "indirect gonioscopy"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Injection of epinephrine": {
+    "plain": {
+     "low": "emergency shot",
+     "medium": "adrenaline shot",
+     "reads_up_online": "epinephrine injection"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Insertion of intrauterine contraceptive device": {
+    "plain": {
+     "low": "birth control device put in",
+     "medium": "getting an IUD put in",
+     "reads_up_online": "IUD insertion"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Intramuscular injection": {
+    "plain": {
+     "low": "shot into a muscle",
+     "medium": "muscle injection",
+     "reads_up_online": "intramuscular injection"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Intraocular pressure test": {
+    "plain": {
+     "low": "pressure check inside the eye",
+     "medium": "eye pressure test",
+     "reads_up_online": "tonometry"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Measurement of Varicella-zoster virus antibody": {
+    "plain": {
+     "low": "blood check for chickenpox protection",
+     "medium": "chickenpox antibody test",
+     "reads_up_online": "varicella-zoster antibody test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Measurement of respiratory function": {
+    "plain": {
+     "low": "checking how well breathing works",
+     "medium": "breathing test",
+     "reads_up_online": "pulmonary function testing"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Medical induction of labor": {
+    "plain": {
+     "low": "help getting labor started",
+     "medium": "starting labor with medicine",
+     "reads_up_online": "medical induction of labor"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
    "Medication reconciliation": {
     "plain": {
      "low": "going over the pill list",
      "medium": "medicine list check",
      "reads_up_online": "medication reconciliation"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Ocular slit lamp examination": {
+    "plain": {
+     "low": "eye check with a light",
+     "medium": "slit lamp eye exam",
+     "reads_up_online": "slit lamp examination"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Optical coherence tomography of retina": {
+    "plain": {
+     "low": "pictures inside the eye",
+     "medium": "scan of the retina",
+     "reads_up_online": "retinal OCT scan"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Oxygen administration by mask": {
+    "plain": {
+     "low": "breathing through a mask",
+     "medium": "oxygen through a mask",
+     "reads_up_online": "supplemental oxygen by mask"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Passive immunization": {
+    "plain": {
+     "low": "short-term protection from germs",
+     "medium": "ready-made antibodies for protection",
+     "reads_up_online": "passive immunization"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Patient discharge": {
+    "plain": {
+     "low": "being sent home",
+     "medium": "leaving the hospital",
+     "reads_up_online": "hospital discharge"
     },
     "severity": "minor",
     "memorable": false,
@@ -245,6 +1867,126 @@
     "gynecologic": false,
     "procedure_type": "dental"
    },
+   "Peripheral blood smear interpretation": {
+    "plain": {
+     "low": "looking closely at blood cells",
+     "medium": "blood cells checked under magnification",
+     "reads_up_online": "peripheral blood smear review"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Physical examination procedure": {
+    "plain": {
+     "low": "a checkup",
+     "medium": "physical exam",
+     "reads_up_online": "physical examination"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Placing subject in prone position": {
+    "plain": {
+     "low": "being turned face down",
+     "medium": "being positioned face down",
+     "reads_up_online": "prone positioning"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Plain X-ray of chest": {
+    "plain": {
+     "low": "picture of the chest",
+     "medium": "chest X-ray",
+     "reads_up_online": "plain chest X-ray"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Rectal polypectomy": {
+    "plain": {
+     "low": "growth removed from the bottom",
+     "medium": "rectal polyp removal",
+     "reads_up_online": "rectal polypectomy"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "surgery"
+   },
+   "Removal of intrauterine contraceptive device": {
+    "plain": {
+     "low": "birth control device taken out",
+     "medium": "getting an IUD taken out",
+     "reads_up_online": "IUD removal"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Replacement of contraceptive intrauterine device": {
+    "plain": {
+     "low": "swapping out a birth control device",
+     "medium": "getting a new IUD",
+     "reads_up_online": "IUD replacement"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Review of systems": {
+    "plain": {
+     "low": "questions about how everything feels",
+     "medium": "questions about symptoms",
+     "reads_up_online": "review of systems"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Rubella screening test": {
+    "plain": {
+     "low": "blood check for German measles",
+     "medium": "German measles blood test",
+     "reads_up_online": "rubella screening test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Screening for domestic abuse": {
+    "plain": {
+     "low": "questions about safety at home",
+     "medium": "questions about abuse at home",
+     "reads_up_online": "domestic abuse screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
    "Screening for drug abuse": {
     "plain": {
      "low": "check for problems with drugs",
@@ -254,6 +1996,222 @@
     "severity": "minor",
     "memorable": false,
     "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Screening for occult blood in feces": {
+    "plain": {
+     "low": "checking poop for hidden blood",
+     "medium": "stool test for hidden blood",
+     "reads_up_online": "fecal occult blood screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Skin test for tuberculosis, Tine test": {
+    "plain": {
+     "low": "skin prick check for TB",
+     "medium": "TB skin prick test",
+     "reads_up_online": "tuberculosis tine test"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Sputum examination": {
+    "plain": {
+     "low": "checking what was coughed up",
+     "medium": "test of coughed-up mucus",
+     "reads_up_online": "sputum examination"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Standard pregnancy test": {
+    "plain": {
+     "low": "check for pregnancy",
+     "medium": "pregnancy test",
+     "reads_up_online": "hCG pregnancy test"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Streptococcus pneumoniae group B antigen assay": {
+    "plain": {
+     "low": "test for a specific germ",
+     "medium": "test for pneumococcal bacteria",
+     "reads_up_online": "pneumococcal group B antigen test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Suture open wound": {
+    "plain": {
+     "low": "getting a cut stitched up",
+     "medium": "stitches for an open wound",
+     "reads_up_online": "wound suturing"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Syphilis infectious titer test": {
+    "plain": {
+     "low": "blood test for syphilis",
+     "medium": "syphilis antibody level test",
+     "reads_up_online": "syphilis titer test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Taking patient vital signs": {
+    "plain": {
+     "low": "basic checks like heartbeat",
+     "medium": "checking blood pressure and pulse",
+     "reads_up_online": "vital signs check"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Throat culture": {
+    "plain": {
+     "low": "throat swab to check germs",
+     "medium": "throat swab test",
+     "reads_up_online": "throat swab culture"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Triage: emergency center": {
+    "plain": {
+     "low": "check for how urgent",
+     "medium": "ER check for urgency",
+     "reads_up_online": "emergency department triage"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Ultrasound scan for fetal viability": {
+    "plain": {
+     "low": "scan to check baby's heartbeat",
+     "medium": "pregnancy ultrasound to check heartbeat",
+     "reads_up_online": "fetal viability ultrasound"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": true,
+    "procedure_type": "other"
+   },
+   "Urinalysis with reflex to microscopy and culture": {
+    "plain": {
+     "low": "pee test with follow-up checks",
+     "medium": "urine test with extra checks",
+     "reads_up_online": "urinalysis with reflex microscopy/culture"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Urinalysis, protein, qualitative": {
+    "plain": {
+     "low": "check for protein in pee",
+     "medium": "urine protein check",
+     "reads_up_online": "qualitative urine protein test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Urine culture": {
+    "plain": {
+     "low": "pee test to grow germs",
+     "medium": "urine test for infection",
+     "reads_up_online": "urine culture"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Urine screening for glucose": {
+    "plain": {
+     "low": "check for sugar in pee",
+     "medium": "urine sugar test",
+     "reads_up_online": "urine glucose screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Urine screening test for diabetes": {
+    "plain": {
+     "low": "pee test for sugar",
+     "medium": "urine check for diabetes",
+     "reads_up_online": "urine glucose screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Urine specimen collection": {
+    "plain": {
+     "low": "peeing in a cup",
+     "medium": "giving a urine sample",
+     "reads_up_online": "urine sample collection"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Visual acuity testing": {
+    "plain": {
+     "low": "reading letters on a chart",
+     "medium": "eyesight test",
+     "reads_up_online": "visual acuity test"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
     "gynecologic": false,
     "procedure_type": "screening"
    },
@@ -269,6 +2227,30 @@
     "gynecologic": false,
     "procedure_type": "other"
    },
+   "bitewing  single radiographic image": {
+    "plain": {
+     "low": "one picture of back teeth",
+     "medium": "one back teeth X-ray",
+     "reads_up_online": "single bitewing X-ray"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "bitewings  four radiographic images": {
+    "plain": {
+     "low": "four pictures of back teeth",
+     "medium": "four back teeth X-rays",
+     "reads_up_online": "four bitewing X-rays"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
    "bone replacement graft for ridge preservation - per site": {
     "plain": {
      "low": "bone added where tooth was",
@@ -281,6 +2263,18 @@
     "gynecologic": false,
     "procedure_type": "dental"
    },
+   "caries risk assessment and documentation with a finding of high risk": {
+    "plain": {
+     "low": "high chance of tooth holes",
+     "medium": "high risk of cavities",
+     "reads_up_online": "high caries risk documented"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
    "caries risk assessment and documentation, with a finding of high risk": {
     "plain": {
      "low": "teeth likely to get holes",
@@ -289,6 +2283,30 @@
     },
     "severity": "minor",
     "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "comprehensive oral evaluation  new or established patient": {
+    "plain": {
+     "low": "full teeth and mouth check",
+     "medium": "full dental exam",
+     "reads_up_online": "comprehensive oral exam"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "consultation  diagnostic service provided by dentist or physician other than requesting dentist or physician": {
+    "plain": {
+     "low": "another person's opinion on teeth",
+     "medium": "dental second opinion",
+     "reads_up_online": "diagnostic dental consultation"
+    },
+    "severity": "minor",
+    "memorable": true,
     "sensitive": false,
     "gynecologic": false,
     "procedure_type": "dental"
@@ -317,6 +2335,18 @@
     "gynecologic": false,
     "procedure_type": "dental"
    },
+   "fluoride gel carrier": {
+    "plain": {
+     "low": "tray for tooth gel",
+     "medium": "fluoride gel tray",
+     "reads_up_online": "fluoride gel carrier tray"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
    "gingivectomy or gingivoplasty - four or more contiguous teeth or tooth bounded spaces per quadrant": {
     "plain": {
      "low": "gums trimmed around several teeth",
@@ -324,6 +2354,90 @@
      "reads_up_online": "gingivectomy or gingivoplasty"
     },
     "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "intraoral  comprehensive series of radiographic images": {
+    "plain": {
+     "low": "pictures of all the teeth",
+     "medium": "full set of dental X-rays",
+     "reads_up_online": "full-mouth intraoral X-ray series"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "intraoral  periapical each additional radiographic image": {
+    "plain": {
+     "low": "another picture showing tooth roots",
+     "medium": "extra tooth root X-ray",
+     "reads_up_online": "additional periapical X-ray"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "intraoral  periapical first radiographic image": {
+    "plain": {
+     "low": "first picture showing tooth roots",
+     "medium": "first tooth root X-ray",
+     "reads_up_online": "first periapical X-ray"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "limited oral evaluation  problem focused": {
+    "plain": {
+     "low": "check for one mouth problem",
+     "medium": "dental exam for one problem",
+     "reads_up_online": "problem-focused oral exam"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "oral evaluation for a patient under three years of age and counseling with primary caregiver": {
+    "plain": {
+     "low": "little kid's tooth check, advice",
+     "medium": "toddler dental check, caregiver tips",
+     "reads_up_online": "under-three oral exam, caregiver counseling"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "periodic oral evaluation  established patient": {
+    "plain": {
+     "low": "regular teeth check",
+     "medium": "routine dental checkup",
+     "reads_up_online": "periodic oral exam"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "periodic orthodontic treatment visit": {
+    "plain": {
+     "low": "check on teeth straightening",
+     "medium": "braces or aligner check",
+     "reads_up_online": "orthodontic follow-up visit"
+    },
+    "severity": "minor",
     "memorable": true,
     "sensitive": false,
     "gynecologic": false,
@@ -340,9 +2454,141 @@
     "sensitive": false,
     "gynecologic": false,
     "procedure_type": "dental"
+   },
+   "pontic - porcelain fused to noble metal": {
+    "plain": {
+     "low": "fake tooth with metal inside",
+     "medium": "porcelain bridge tooth over metal",
+     "reads_up_online": "porcelain-fused-to-noble-metal pontic"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "pontic - porcelain/ceramic": {
+    "plain": {
+     "low": "fake tooth with no metal",
+     "medium": "ceramic bridge tooth",
+     "reads_up_online": "porcelain or ceramic pontic"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "pontic - resin with high noble metal": {
+    "plain": {
+     "low": "plastic tooth with metal inside",
+     "medium": "resin bridge tooth over metal",
+     "reads_up_online": "resin pontic with high-noble metal"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "prophylaxis  adult": {
+    "plain": {
+     "low": "getting adult teeth cleaned",
+     "medium": "adult teeth cleaning",
+     "reads_up_online": "routine adult dental cleaning"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "resinbased composite  one surface posterior": {
+    "plain": {
+     "low": "one spot patched, back tooth",
+     "medium": "tooth-colored filling, one back-tooth surface",
+     "reads_up_online": "one-surface posterior composite filling"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "resinbased composite  three surfaces posterior": {
+    "plain": {
+     "low": "three sides patched, back tooth",
+     "medium": "tooth-colored filling, three back-tooth surfaces",
+     "reads_up_online": "three-surface posterior composite filling"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "resinbased composite  two surfaces posterior": {
+    "plain": {
+     "low": "two sides patched, back tooth",
+     "medium": "tooth-colored filling, two back-tooth surfaces",
+     "reads_up_online": "two-surface posterior composite filling"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
    }
   },
   "symptom": {
+   "Body Aches": {
+    "plain": {
+     "low": "hurting all over",
+     "medium": "body aches",
+     "reads_up_online": "aches throughout the body"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Chest pain": {
+    "plain": {
+     "low": "pain in the chest",
+     "medium": "chest pain",
+     "reads_up_online": "chest pain"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Chest pressure": {
+    "plain": {
+     "low": "weight on the chest",
+     "medium": "pressure in the chest",
+     "reads_up_online": "chest pressure"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Cognitive difficulties": {
+    "plain": {
+     "low": "hard to think clearly",
+     "medium": "trouble thinking clearly",
+     "reads_up_online": "problems with thinking and focus"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Cough": {
     "plain": {
      "low": "coughing",
@@ -355,11 +2601,107 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Decreased Appetite": {
+    "plain": {
+     "low": "less hungry than usual",
+     "medium": "poor appetite",
+     "reads_up_online": "reduced appetite"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Difficulty Swallowing": {
+    "plain": {
+     "low": "hard to swallow",
+     "medium": "trouble swallowing",
+     "reads_up_online": "dysphagia, trouble swallowing"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Dyspnea (finding)": {
+    "plain": {
+     "low": "hard to catch a breath",
+     "medium": "shortness of breath",
+     "reads_up_online": "dyspnea, feeling short of breath"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Dyspnea on exertion (finding)": {
+    "plain": {
+     "low": "getting winded when moving around",
+     "medium": "short of breath with activity",
+     "reads_up_online": "breathlessness on exertion"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Ear pressure": {
+    "plain": {
+     "low": "ears feeling plugged up",
+     "medium": "pressure in the ears",
+     "reads_up_online": "ear fullness and pressure"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Edema (finding)": {
+    "plain": {
+     "low": "puffy or swollen spots",
+     "medium": "swelling from fluid buildup",
+     "reads_up_online": "edema, swelling from fluid"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Excessive daytime sleepiness": {
+    "plain": {
+     "low": "hard to stay awake daytime",
+     "medium": "very sleepy during the day",
+     "reads_up_online": "excessive daytime sleepiness"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Facial Swelling": {
     "plain": {
      "low": "puffy face",
      "medium": "swollen face",
      "reads_up_online": "facial swelling"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fatigue": {
+    "plain": {
+     "low": "feeling worn out",
+     "medium": "feeling drained",
+     "reads_up_online": "fatigue and low energy"
     },
     "severity": "moderate",
     "memorable": true,
@@ -391,6 +2733,78 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Itchiness": {
+    "plain": {
+     "low": "feeling itchy",
+     "medium": "itchy feeling",
+     "reads_up_online": "itching, also called pruritus"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Itching": {
+    "plain": {
+     "low": "wanting to scratch",
+     "medium": "itching",
+     "reads_up_online": "pruritus, an itchy feeling"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Loud snoring": {
+    "plain": {
+     "low": "snoring really loudly",
+     "medium": "loud snoring",
+     "reads_up_online": "loud snoring during sleep"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Mucus secretion": {
+    "plain": {
+     "low": "lots of sticky gunk",
+     "medium": "extra mucus",
+     "reads_up_online": "increased mucus production"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Muscle pain": {
+    "plain": {
+     "low": "sore muscles",
+     "medium": "aching muscles",
+     "reads_up_online": "myalgia, or muscle pain"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Muscle tenderness": {
+    "plain": {
+     "low": "muscles hurt when touched",
+     "medium": "sore muscles to the touch",
+     "reads_up_online": "muscle tenderness"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Nasal Congestion": {
     "plain": {
      "low": "stuffy nose",
@@ -415,11 +2829,119 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Nasal congestion": {
+    "plain": {
+     "low": "stuffy nose",
+     "medium": "stuffy nose",
+     "reads_up_online": "nasal congestion"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Nasal discharge": {
+    "plain": {
+     "low": "runny nose",
+     "medium": "mucus from the nose",
+     "reads_up_online": "nasal discharge"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Orthopnea (finding)": {
+    "plain": {
+     "low": "hard to breathe lying down",
+     "medium": "short of breath lying flat",
+     "reads_up_online": "orthopnea"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Pain with Bright Lights": {
     "plain": {
      "low": "eyes hurting in bright light",
      "medium": "pain from bright lights",
      "reads_up_online": "painful light sensitivity"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Paroxysmal dyspnea (finding)": {
+    "plain": {
+     "low": "sudden spells of hard breathing",
+     "medium": "sudden bouts of breathlessness",
+     "reads_up_online": "paroxysmal dyspnea"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Rales (finding)": {
+    "plain": {
+     "low": "crackly sound when breathing",
+     "medium": "crackling sounds in the lungs",
+     "reads_up_online": "lung crackles (rales)"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Rash": {
+    "plain": {
+     "low": "patches or bumps on skin",
+     "medium": "skin rash",
+     "reads_up_online": "skin rash"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Red skin": {
+    "plain": {
+     "low": "red skin",
+     "medium": "skin redness",
+     "reads_up_online": "erythema"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Runny/Stuffy Nose": {
+    "plain": {
+     "low": "runny or stuffy nose",
+     "medium": "runny or blocked nose",
+     "reads_up_online": "nasal discharge or congestion"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Shortness of breath": {
+    "plain": {
+     "low": "hard to catch a breath",
+     "medium": "short of breath",
+     "reads_up_online": "dyspnea"
     },
     "severity": "moderate",
     "memorable": true,
@@ -439,6 +2961,30 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "Sleep disturbances": {
+    "plain": {
+     "low": "trouble sleeping",
+     "medium": "disrupted sleep",
+     "reads_up_online": "sleep disturbances"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Sneezing fits": {
+    "plain": {
+     "low": "lots of sneezes in a row",
+     "medium": "sneezing fits",
+     "reads_up_online": "bouts of repeated sneezing"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Sore Throat": {
     "plain": {
      "low": "a sore throat",
@@ -446,6 +2992,54 @@
      "reads_up_online": "sore throat"
     },
     "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Stiffness": {
+    "plain": {
+     "low": "hard to move freely",
+     "medium": "feeling stiff",
+     "reads_up_online": "stiffness"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Swollen Lymph Nodes": {
+    "plain": {
+     "low": "small lumps under the skin",
+     "medium": "swollen glands",
+     "reads_up_online": "swollen lymph nodes"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Swollen Tonsils": {
+    "plain": {
+     "low": "swelling at back of throat",
+     "medium": "swollen tonsils",
+     "reads_up_online": "enlarged tonsils"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Wheezing": {
+    "plain": {
+     "low": "whistling sound when breathing",
+     "medium": "wheezing when breathing",
+     "reads_up_online": "wheezing"
+    },
+    "severity": "moderate",
     "memorable": true,
     "sensitive": false,
     "gynecologic": false,
@@ -465,6 +3059,102 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "COVID-19, mRNA, LNP-S, PF, 30 mcg/0.3 mL dose": {
+    "plain": {
+     "low": "COVID shot",
+     "medium": "COVID-19 vaccine",
+     "reads_up_online": "mRNA COVID-19 vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "DTaP": {
+    "plain": {
+     "low": "kids' whooping cough and lockjaw shot",
+     "medium": "childhood DTaP shot",
+     "reads_up_online": "DTaP vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "HPV, quadrivalent": {
+    "plain": {
+     "low": "shot against a cancer-causing virus",
+     "medium": "HPV shot",
+     "reads_up_online": "HPV vaccine (Gardasil)"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Hep A, adult": {
+    "plain": {
+     "low": "grown-up shot against liver sickness",
+     "medium": "adult hep A shot",
+     "reads_up_online": "adult hepatitis A vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Hep A, ped/adol, 2 dose": {
+    "plain": {
+     "low": "kids' shot against liver sickness",
+     "medium": "hep A shot for kids",
+     "reads_up_online": "pediatric hepatitis A vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Hep B, adolescent or pediatric": {
+    "plain": {
+     "low": "kids' shot against liver sickness",
+     "medium": "hep B shot for kids",
+     "reads_up_online": "pediatric hepatitis B vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Hib (PRP-OMP)": {
+    "plain": {
+     "low": "shot against serious childhood infections",
+     "medium": "Hib shot",
+     "reads_up_online": "Hib vaccine (PedvaxHIB)"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "IPV": {
+    "plain": {
+     "low": "polio shot",
+     "medium": "polio vaccine",
+     "reads_up_online": "inactivated polio vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Influenza, split virus, trivalent, PF": {
     "plain": {
      "low": "flu shot",
@@ -477,11 +3167,95 @@
     "gynecologic": false,
     "procedure_type": null
    },
+   "MMR": {
+    "plain": {
+     "low": "measles, mumps, German measles shot",
+     "medium": "measles, mumps, and rubella shot",
+     "reads_up_online": "MMR vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Pneumococcal conjugate PCV 13": {
+    "plain": {
+     "low": "shot against some lung infections",
+     "medium": "pneumococcal shot",
+     "reads_up_online": "PCV13 vaccine (Prevnar 13)"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
    "Td (adult), 5 Lf tetanus toxoid, preservative free, adsorbed": {
     "plain": {
      "low": "shot against lockjaw",
      "medium": "tetanus and diphtheria shot",
      "reads_up_online": "adult Td vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Tdap": {
+    "plain": {
+     "low": "lockjaw and whooping cough booster",
+     "medium": "tetanus and whooping cough booster",
+     "reads_up_online": "Tdap vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "meningococcal MCV4P": {
+    "plain": {
+     "low": "shot against brain lining infection",
+     "medium": "meningitis shot",
+     "reads_up_online": "MenACWY vaccine (Menactra)"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "rotavirus, monovalent": {
+    "plain": {
+     "low": "baby drops against a stomach bug",
+     "medium": "rotavirus drops",
+     "reads_up_online": "rotavirus vaccine (Rotarix)"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "varicella": {
+    "plain": {
+     "low": "chickenpox shot",
+     "medium": "chickenpox vaccine",
+     "reads_up_online": "varicella vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "zoster vaccine, live": {
+    "plain": {
+     "low": "shingles shot",
+     "medium": "shingles vaccine",
+     "reads_up_online": "Zostavax shingles vaccine"
     },
     "severity": "minor",
     "memorable": true,

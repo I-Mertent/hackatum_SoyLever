@@ -1,12 +1,68 @@
 {
  "effects": {
+  "Body Aches": {
+   "heart_rate_bpm": {
+    "mean": 5.0,
+    "sd": 3.0
+   },
+   "systolic_mmhg": {
+    "mean": 5.0,
+    "sd": 4.0
+   }
+  },
+  "Chest pain": {
+   "diastolic_mmhg": {
+    "mean": 5.0,
+    "sd": 4.0
+   },
+   "heart_rate_bpm": {
+    "mean": 10.0,
+    "sd": 6.0
+   },
+   "respiratory_rate": {
+    "mean": 3.0,
+    "sd": 2.0
+   },
+   "systolic_mmhg": {
+    "mean": 10.0,
+    "sd": 7.0
+   }
+  },
+  "Chest pressure": {
+   "heart_rate_bpm": {
+    "mean": 6.0,
+    "sd": 5.0
+   },
+   "systolic_mmhg": {
+    "mean": 5.0,
+    "sd": 5.0
+   }
+  },
+  "Cognitive difficulties": {},
   "Cough": {
    "respiratory_rate": {
     "mean": 2.0,
     "sd": 1.0
    }
   },
+  "Decreased Appetite": {},
+  "Difficulty Swallowing": {},
+  "Dyspnea (finding)": {
+   "heart_rate_bpm": {
+    "mean": 8.0,
+    "sd": 5.0
+   },
+   "respiratory_rate": {
+    "mean": 10.0,
+    "sd": 4.0
+   }
+  },
+  "Dyspnea on exertion (finding)": {},
+  "Ear pressure": {},
+  "Edema (finding)": {},
+  "Excessive daytime sleepiness": {},
   "Facial Swelling": {},
+  "Fatigue": {},
   "Fever": {
    "respiratory_rate": {
     "mean": 3.0,
@@ -27,9 +83,40 @@
     "sd": 3.0
    }
   },
+  "Itchiness": {},
+  "Itching": {},
+  "Loud snoring": {},
+  "Mucus secretion": {},
+  "Muscle pain": {
+   "heart_rate_bpm": {
+    "mean": 5.0,
+    "sd": 4.0
+   },
+   "systolic_mmhg": {
+    "mean": 5.0,
+    "sd": 4.0
+   }
+  },
+  "Muscle tenderness": {},
   "Nasal Congestion": {},
   "Nasal Discharge": {},
+  "Orthopnea (finding)": {},
   "Pain with Bright Lights": {},
+  "Paroxysmal dyspnea (finding)": {},
+  "Rales (finding)": {},
+  "Rash": {},
+  "Red skin": {},
+  "Runny/Stuffy Nose": {},
+  "Shortness of breath": {
+   "heart_rate_bpm": {
+    "mean": 8.0,
+    "sd": 6.0
+   },
+   "respiratory_rate": {
+    "mean": 8.0,
+    "sd": 4.0
+   }
+  },
   "Sinus Pain": {
    "heart_rate_bpm": {
     "mean": 6.0,
@@ -40,6 +127,17 @@
     "sd": 3.0
    }
   },
-  "Sore Throat": {}
+  "Sleep disturbances": {},
+  "Sneezing fits": {},
+  "Sore Throat": {},
+  "Stiffness": {},
+  "Swollen Lymph Nodes": {},
+  "Swollen Tonsils": {},
+  "Wheezing": {
+   "respiratory_rate": {
+    "mean": 3.0,
+    "sd": 2.0
+   }
+  }
  }
 }
