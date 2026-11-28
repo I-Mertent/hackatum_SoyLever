@@ -40,3 +40,39 @@ case per JSON file to `data/cases/` (git-ignored). The raw
 FHIR records are in `data/synthea/fhir/`; to browse one, drag
 it into the [Synthea Patient Viewer](https://synthetichealth.github.io/spt/#/).
 More details: [`modules/case_generation/README.md`](modules/case_generation/README.md).
+
+## Building actor briefings
+
+A case is the ground truth and contains the diagnosis, so the patient actor never sees
+it. Instead, each case is turned into a briefing: what the patient feels and remembers,
+in plain words, and when they reveal each part (opening complaint, volunteered,
+on topic, only when asked directly). The website only offers cases that have a
+briefing.
+
+```bash
+export OPENAI_API_KEY=... OPENAI_MODEL=...   # build-glossary only
+uv run build-glossary    # plain wording for medical terms that are new (LLM, once per term)
+uv run build-briefings   # data/cases/ -> data/briefings/ (deterministic, no LLM)
+```
+
+`build-glossary` adds the plain-language wording for every medical term in
+`data/cases/` that is not yet in the committed glossary
+(`modules/patient_simulation/src/patient_simulation/data/glossary.json`). If all
+terms are known, it makes no LLM calls. `build-briefings` then rebuilds
+`data/briefings/` from scratch, one JSON file per case, with the same file name as the
+case. A term still missing from the glossary is left out of the briefing, and the
+command lists such terms. A case whose main symptoms have no wording is skipped.
+Every briefing is checked so it never names the diagnosis.
+
+Re-run both after every `generate-cases` run: cases are rebuilt then, and old
+briefings would no longer match them.
+
+The full pipeline, from nothing to a playable patient:
+
+```bash
+uv run generate-cases --patients 10 --seed 1
+uv run build-glossary && uv run build-briefings
+uv run backend          # or: uv run chat-patient
+```
+
+More details: [`modules/patient_simulation/README.md`](modules/patient_simulation/README.md).
