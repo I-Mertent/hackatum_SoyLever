@@ -22,3 +22,15 @@ java -jar synthea-v4.0.0.jar -p 10      # 10 living patients, Massachusetts by d
 ```
 
 Records are written as FHIR R4 JSON bundles to `synthea/output/fhir/`.
+
+Each patient file is a FHIR `Bundle` holding the patient's whole simulated life history
+(conditions, encounters, observations, medications, ...). The
+`hospitalInformation*.json` and `practitionerInformation*.json` files are not patients.
+
+## Viewing records
+
+- **[Synthea Patient Viewer](https://synthetichealth.github.io/spt/#/)**: drag a patient
+  JSON file in to see conditions, medications, encounters, and other resources as readable lists.
+  The data is synthetic, so uploading it is fine.
+- **[clinFHIR Bundle Visualizer](http://clinfhir.com/bundleVisualizer.html)**: shows
+  how the resources in a bundle reference each other, as a graph.
