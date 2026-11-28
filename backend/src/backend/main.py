@@ -8,9 +8,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from backend.mock_patient import MOCK_INTAKE, MockPatient
+from backend.cases import NoCases, check_vital, intake, load_random_case
+from backend.mock_patient import MockPatient
 from backend.sessions import Session, SessionStore
-from shared import ChatMessage, Notes, PatientIntake, Role
+from shared import ChatMessage, Notes, PatientIntake, Role, VitalCheck, VitalKind
 
 app = FastAPI(title="SoyLever API")
 store = SessionStore()
@@ -21,6 +22,7 @@ class SessionOut(BaseModel):
     intake: PatientIntake
     messages: list[ChatMessage]
     notes: Notes
+    vital_checks: list[VitalCheck]
 
 
 class MessageIn(BaseModel):
@@ -37,6 +39,7 @@ def _out(session: Session) -> SessionOut:
         intake=session.intake,
         messages=session.messages,
         notes=session.notes,
+        vital_checks=session.vital_checks,
     )
 
 
@@ -49,8 +52,12 @@ def _get(session_id: str) -> Session:
 
 @app.post("/api/sessions")
 def create_session() -> SessionOut:
-    # TODO: replace with a generated case + real patient simulation.
-    return _out(store.create(MOCK_INTAKE, MockPatient()))
+    try:
+        loaded = load_random_case()
+    except NoCases as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    # TODO: replace MockPatient with the actor LLM built from loaded.briefing.
+    return _out(store.create(loaded.case, intake(loaded), MockPatient()))
 
 
 @app.get("/api/sessions/{session_id}")
@@ -79,6 +86,18 @@ async def send_message(session_id: str, body: MessageIn) -> StreamingResponse:
                 session.messages.append(ChatMessage(role=Role.PATIENT, content=reply))
 
     return StreamingResponse(stream(), media_type="text/plain; charset=utf-8")
+
+
+@app.post("/api/sessions/{session_id}/vitals/{kind}")
+def check_vital_sign(session_id: str, kind: VitalKind) -> VitalCheck:
+    """Reveal one vital. Checking it again returns the first result."""
+    session = _get(session_id)
+    done = next((c for c in session.vital_checks if c.kind == kind), None)
+    if done is not None:
+        return done
+    check = check_vital(session.case, kind)
+    session.vital_checks.append(check)
+    return check
 
 
 @app.put("/api/sessions/{session_id}/notes")

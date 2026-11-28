@@ -1,6 +1,6 @@
 import { HeartPulse, LoaderCircle, UserRoundPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { createSession, getSession, type Session } from './api'
+import { ApiError, createSession, getSession, type Session } from './api'
 import { ChatTile } from './components/ChatTile'
 import { NotesTile } from './components/NotesTile'
 import { PatientTile } from './components/PatientTile'
@@ -15,18 +15,26 @@ async function loadSession(): Promise<Session> {
   return session
 }
 
+/** The server's explanation if it gave one, otherwise null (server unreachable). */
+type LoadError = { detail: string | null }
+
+function toLoadError(err: unknown): LoadError {
+  return { detail: err instanceof ApiError ? err.message : null }
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<LoadError | null>(null)
 
   useEffect(() => {
-    loadSession().then(setSession, () => setError(true))
+    loadSession().then(setSession, (err) => setError(toLoadError(err)))
   }, [])
 
   async function newPatient() {
     setSession(null)
+    setError(null)
     localStorage.removeItem(STORAGE_KEY)
-    loadSession().then(setSession, () => setError(true))
+    loadSession().then(setSession, (err) => setError(toLoadError(err)))
   }
 
   return (
@@ -55,8 +63,12 @@ export default function App() {
         {error ? (
           <div className="grid h-full place-items-center text-center">
             <div>
-              <p className="font-semibold text-slate-900">Cannot reach the server</p>
-              <p className="mt-1 text-sm text-slate-500">Is the backend running on port 8000?</p>
+              <p className="font-semibold text-slate-900">
+                {error.detail ? 'No patient available' : 'Cannot reach the server'}
+              </p>
+              <p className="mt-1 max-w-md text-sm text-slate-500">
+                {error.detail ?? 'Is the backend running on port 8000?'}
+              </p>
             </div>
           </div>
         ) : !session ? (
@@ -68,7 +80,7 @@ export default function App() {
             key={session.id}
             className="grid auto-rows-[minmax(28rem,auto)] gap-4 lg:h-full lg:auto-rows-auto lg:grid-cols-[minmax(280px,340px)_1fr_minmax(260px,320px)] lg:gap-5"
           >
-            <PatientTile intake={session.intake} />
+            <PatientTile sessionId={session.id} intake={session.intake} initialChecks={session.vital_checks} />
             <ChatTile sessionId={session.id} intake={session.intake} initial={session.messages} />
             <NotesTile sessionId={session.id} initial={session.notes.content} />
           </div>

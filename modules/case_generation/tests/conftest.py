@@ -11,6 +11,7 @@ Timeline (born 1990-06-01):
   2018-01-17  bronchitis follow-up visit                     -> not a candidate
   2019-05-05  gingivitis "problem" visit, no symptoms        -> not a candidate
   2020-09-01  sinusitis visit, resolved the same day         -> candidate
+  2017-06-01  check-up vitals: heart rate 72, BP 131/84       -> baseline for both visits
   2022-01-01  future-only data (heart rate)                  -> cut for both visits
 """
 
@@ -109,6 +110,19 @@ def synthea_output(tmp_path: Path) -> tuple[Path, Path]:
         _condition("c-sin", *SINUSITIS, "2020-09-01", end="2020-09-01"),
         _observation("o-hr1", "Heart rate", "2017-06-01", 72, "/min"),
         _observation("o-hr2", "Heart rate", "2022-01-01", 99, "/min"),
+        {  # spelled as Synthea writes it
+            "resourceType": "Observation",
+            "id": "o-bp",
+            "category": [{"coding": [{"code": "vital-signs"}]}],
+            "code": {"coding": [{"code": "85354-9", "display": "Blood pressure panel with all children optional"}]},
+            "effectiveDateTime": "2017-06-01T09:00:00+00:00",
+            "component": [
+                {"code": {"coding": [{"display": "Diastolic Blood Pressure"}]},
+                 "valueQuantity": {"value": 84, "unit": "mm[Hg]"}},
+                {"code": {"coding": [{"display": "Systolic Blood Pressure"}]},
+                 "valueQuantity": {"value": 131, "unit": "mm[Hg]"}},
+            ],
+        },
         _observation(
             "o-gad", "Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]",
             "2017-06-01", 15, "{score}", category="survey",

@@ -217,11 +217,13 @@ def _measurements(records: list[Record]) -> list[Measurement]:
     out = []
     for name, r in sorted(_latest(records).items()):
         if "component" in r.raw:  # blood pressure panel
+            # Synthea writes "Systolic Blood Pressure": match case-insensitively.
             parts = {
-                c["code"]["coding"][0]["display"]: _value(c) for c in r.raw["component"]
+                c["code"]["coding"][0]["display"].lower(): _value(c)
+                for c in r.raw["component"]
             }
-            sys_ = parts.get("Systolic blood pressure")
-            dia = parts.get("Diastolic blood pressure")
+            sys_ = parts.get("systolic blood pressure")
+            dia = parts.get("diastolic blood pressure")
             if sys_ and dia:
                 out.append(
                     Measurement(

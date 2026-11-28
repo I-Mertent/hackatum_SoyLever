@@ -1,4 +1,4 @@
-"""Wire steps 1-9 together: Synthea bundle -> ground-truth ``Case``s.
+"""Wire steps 1-10 together: Synthea bundle -> ground-truth ``Case``s.
 
 CLI: ``uv run generate-cases --patients 10 --seed 1`` writes one JSON per case to
 ``data/cases/`` (see ``shared.paths``).
@@ -7,9 +7,10 @@ CLI: ``uv run generate-cases --patients 10 --seed 1`` writes one JSON per case t
 import argparse
 import random
 import shutil
+from datetime import date
 from pathlib import Path
 
-from shared import Case
+from shared import Case, Findings, Symptom
 from shared.paths import CASES_DIR
 
 from case_generation import synthea
@@ -24,11 +25,26 @@ from case_generation.organize import (
     history,
 )
 from case_generation.symptoms import SymptomIndex
+from case_generation.vitals import VitalEffects, as_measurements, baseline, draw_vitals
 
+
+def visit_vitals(case_id: str, visit_date: date, facts: Findings, today: list[Symptom],
+                 llm: CaseLLM, table: VitalEffects, seed: int) -> None:
+    """Step 10: add the vitals measured at the visit to ``facts.vitals``.
+
+    Symptoms missing from ``table`` are described by the LLM and added to it. Vitals
+    the record already has for the visit day are kept, not replaced.
+    """
+    if missing := table.missing(today):
+        table.effects.update(llm.describe_vital_effects(missing))
+    measured = {m.name for m in facts.vitals if m.date == visit_date}
+    rng = random.Random(f"{seed}:{case_id}:vitals")
+    drawn = draw_vitals(baseline(facts, visit_date), today, table, rng)
+    facts.vitals += [m for m in as_measurements(drawn, visit_date) if m.name not in measured]
 
 
 def build_case(bundle: PatientBundle, visit: Visit, symptoms: SymptomIndex,
-               llm: CaseLLM, seed: int) -> Case:
+               llm: CaseLLM, seed: int, table: VitalEffects) -> Case:
     case_id = f"{bundle.patient_id[:8]}-{visit.date.isoformat()}"
     known = cut_off(bundle, visit.date)  # step 2
 
@@ -50,6 +66,10 @@ def build_case(bundle: PatientBundle, visit: Visit, symptoms: SymptomIndex,
     main = llm.pick_main_symptoms(leading, character, profile)
     present = llm.describe_present_illness(reason, main, character, profile)
 
+    # Step 10: seeded vitals; the effect table is filled by the LLM for new symptoms.
+    visit_vitals(case_id, visit.date, facts, present_symptoms(reason.symptoms), llm,
+                 table, seed)
+
     return Case(
         id=case_id,
         source_patient_id=bundle.patient_id,
@@ -66,8 +86,10 @@ def build_case(bundle: PatientBundle, visit: Visit, symptoms: SymptomIndex,
 
 
 def build_cases(fhir_dir: Path, symptoms_csv: Path, llm: CaseLLM, seed: int,
-                limit: int | None = None) -> list[Case]:
+                limit: int | None = None, table: VitalEffects | None = None) -> list[Case]:
+    """``table`` is updated in place with new symptoms; the caller saves it."""
     symptoms = SymptomIndex.load(symptoms_csv)
+    table = VitalEffects.load() if table is None else table
     cases = []
     for path in sorted(fhir_dir.glob("*.json")):
         bundle = load_bundle(path)
@@ -76,7 +98,7 @@ def build_cases(fhir_dir: Path, symptoms_csv: Path, llm: CaseLLM, seed: int,
         for visit in candidate_visits(bundle, symptoms):  # step 1
             if limit is not None and len(cases) >= limit:
                 return cases
-            cases.append(build_case(bundle, visit, symptoms, llm, seed))
+            cases.append(build_case(bundle, visit, symptoms, llm, seed, table))
             print(f"  {cases[-1].id}: {cases[-1].reason_for_visit.name}")
     return cases
 
@@ -104,7 +126,13 @@ def main() -> None:
         print(f"Running Synthea: {args.patients} patients, seed {args.seed} ...")
         synthea.generate(args.patients, args.seed)
     print("Building cases:")
-    cases = build_cases(synthea.FHIR_DIR, synthea.SYMPTOMS_CSV, llm, args.seed, args.limit)
+    table = VitalEffects.load()
+    known = set(table.effects)
+    cases = build_cases(synthea.FHIR_DIR, synthea.SYMPTOMS_CSV, llm, args.seed, args.limit,
+                        table)
+    if new := sorted(set(table.effects) - known):
+        table.save()
+        print(f"Added vital effects for {len(new)} symptoms: {', '.join(new)}")
     write_cases(cases, CASES_DIR)
     print(f"Wrote {len(cases)} cases to {CASES_DIR}")
     print(llm.tokens.summary())

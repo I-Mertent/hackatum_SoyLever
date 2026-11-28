@@ -15,18 +15,41 @@ class Sex(StrEnum):
     OTHER = "other"
 
 
-class Vitals(BaseModel):
-    heart_rate_bpm: int | None = None
-    blood_pressure: str | None = None  # e.g. "138/86"
-    temperature_c: float | None = None
-    respiratory_rate: int | None = None
-    spo2_percent: int | None = None
+class VitalKind(StrEnum):
+    """The vitals a student can check during the visit, one at a time."""
+
+    HEART_RATE = "heart_rate"
+    BLOOD_PRESSURE = "blood_pressure"
+    TEMPERATURE = "temperature"
+    RESPIRATORY_RATE = "respiratory_rate"
+    SPO2 = "spo2"
+
+
+VITAL_NAMES: dict[VitalKind, str] = {
+    VitalKind.HEART_RATE: "Heart rate",
+    VitalKind.BLOOD_PRESSURE: "Blood pressure",
+    VitalKind.TEMPERATURE: "Body temperature",
+    VitalKind.RESPIRATORY_RATE: "Respiratory rate",
+    VitalKind.SPO2: "Oxygen saturation in Arterial blood",
+}
+"""``Measurement.name`` of each vital in ``Case.findings.vitals``."""
+
+
+class VitalCheck(BaseModel):
+    """A vital the student checked. ``value`` is None if it was not measured on the
+    visit day (older check-up values do not count)."""
+
+    kind: VitalKind
+    value: str | None
+    unit: str | None = None
+    checked_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class PatientIntake(BaseModel):
     """What the student sees before the conversation starts.
 
-    Must never contain the diagnosis or findings the student should elicit.
+    Must never contain the diagnosis or findings the student should elicit. Vitals
+    are checked one by one (``VitalCheck``); history is asked about in the chat.
     """
 
     name: str
@@ -34,10 +57,6 @@ class PatientIntake(BaseModel):
     sex: Sex
     occupation: str | None = None
     reason_for_visit: str
-    vitals: Vitals = Field(default_factory=Vitals)
-    past_medical_history: list[str] = Field(default_factory=list)
-    medications: list[str] = Field(default_factory=list)
-    allergies: list[str] = Field(default_factory=list)
 
 
 class Role(StrEnum):

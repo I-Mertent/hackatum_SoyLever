@@ -1,0 +1,45 @@
+{
+ "effects": {
+  "Cough": {
+   "respiratory_rate": {
+    "mean": 2.0,
+    "sd": 1.0
+   }
+  },
+  "Facial Swelling": {},
+  "Fever": {
+   "respiratory_rate": {
+    "mean": 3.0,
+    "sd": 1.0
+   },
+   "temperature_c": {
+    "mean": 2.4,
+    "sd": 0.4
+   }
+  },
+  "Headache": {
+   "heart_rate_bpm": {
+    "mean": 4.0,
+    "sd": 3.0
+   },
+   "systolic_mmhg": {
+    "mean": 5.0,
+    "sd": 3.0
+   }
+  },
+  "Nasal Congestion": {},
+  "Nasal Discharge": {},
+  "Pain with Bright Lights": {},
+  "Sinus Pain": {
+   "heart_rate_bpm": {
+    "mean": 6.0,
+    "sd": 3.0
+   },
+   "systolic_mmhg": {
+    "mean": 6.0,
+    "sd": 3.0
+   }
+  },
+  "Sore Throat": {}
+ }
+}

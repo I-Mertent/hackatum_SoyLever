@@ -23,11 +23,21 @@ from shared.case import (
     Worry,
 )
 from shared.leaks import find_leaks, forbidden_terms
-from shared.models import ChatMessage, Notes, PatientIntake, Role, Sex, Vitals
+from shared.models import (
+    VITAL_NAMES,
+    ChatMessage,
+    Notes,
+    PatientIntake,
+    Role,
+    Sex,
+    VitalCheck,
+    VitalKind,
+)
 from shared.responder import PatientResponder
 from shared.usage import StepUsage, TokenCounter
 
 __all__ = [
+    "VITAL_NAMES",
     "Attitude",
     "Case",
     "Character",
@@ -55,7 +65,8 @@ __all__ = [
     "Symptom",
     "Talkativeness",
     "TokenCounter",
-    "Vitals",
+    "VitalCheck",
+    "VitalKind",
     "Worry",
     "find_leaks",
     "forbidden_terms",

@@ -1,28 +1,11 @@
-"""Placeholder patient used until the real simulation (part 2) exists."""
+"""Placeholder patient used until the actor LLM (part 2) exists. Its canned replies
+do not match the loaded case."""
 
 import asyncio
 import random
 from collections.abc import AsyncIterator
 
-from shared import ChatMessage, PatientIntake, Sex, Vitals
-
-MOCK_INTAKE = PatientIntake(
-    name="Martin Keller",
-    age=54,
-    sex=Sex.MALE,
-    occupation="Warehouse supervisor",
-    reason_for_visit="Chest discomfort when climbing stairs",
-    vitals=Vitals(
-        heart_rate_bpm=88,
-        blood_pressure="148/92",
-        temperature_c=36.8,
-        respiratory_rate=16,
-        spo2_percent=97,
-    ),
-    past_medical_history=["Hypertension (diagnosed 2019)", "Smoker, ~20 pack-years"],
-    medications=["Ramipril 5 mg once daily"],
-    allergies=["Penicillin (rash)"],
-)
+from shared import ChatMessage
 
 _REPLIES = [
     "Well, it's this pressure in my chest. Mostly when I take the stairs at work. "

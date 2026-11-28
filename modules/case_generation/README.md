@@ -17,7 +17,7 @@ uv run synthea-download          # fetches the pinned jar (see SYNTHEA_VERSION i
 ## Generating cases
 
 ```sh
-export OPENAI_API_KEY=...        # needed for the three LLM steps
+export OPENAI_API_KEY=...        # needed for the LLM steps
 export OPENAI_MODEL=...          # no default, pick the model you have access to
 
 uv run generate-cases --patients 10 --seed 1
@@ -31,7 +31,7 @@ rebuilt on every run. 10 patients give roughly 35 cases.
 | Option | |
 |---|---|
 | `--skip-synthea` | reuse the existing `data/synthea/` |
-| `--no-llm` | offline stand-in for the LLM steps (occupation "unknown", the two most severe symptoms lead, present illness unknown); no key needed |
+| `--no-llm` | offline stand-in for the LLM steps (occupation "unknown", the two most severe symptoms lead, present illness unknown, new symptoms leave vitals unchanged); no key needed |
 | `--limit N` | stop after N cases |
 
 The case model is `shared.Case` (`modules/shared/src/shared/case.py`). It is the full
@@ -62,8 +62,17 @@ truth, diagnosis included: **never send it to the frontend as is.**
    quality, location, triggers, what they tried, e.g. over-the-counter medicine). The
    model knows the diagnosis so the details fit it; any field that names the
    diagnosis is dropped (`shared.leaks`). Stored on the case as ground truth.
+10. **Visit-day vitals** (`vitals.py`): Synthea only takes vitals at check-ups, never at
+   symptom visits, so heart rate, blood pressure, temperature, respiratory rate and
+   SpO2 are drawn here: the latest check-up value (or an adult normal value) plus a
+   shift per symptom, from `data/vital_effects.json` (committed, editable). Each entry
+   is a mean and sd per vital at severity 100, scaled by severity; with several
+   symptoms the largest shift per vital wins, and fever also raises heart rate. A
+   symptom missing from the table is described once by the LLM and saved
+   (`--no-llm`: no effect, not saved). Written to `findings.vitals`, dated on the visit
+   day; real visit-day values, if a record has them, are kept.
 
-Steps 1-6 are deterministic. Tests: `uv run --package case-generation pytest modules/case_generation`.
+Steps 1-6 are deterministic; step 10 is seeded. Tests: `uv run --package case-generation pytest modules/case_generation`.
 
 ## Synthea output
 

@@ -1,4 +1,4 @@
-"""Steps 7-9: the only LLM steps of case generation.
+"""Steps 7-10: the only LLM steps of case generation.
 
 7. ``fill_profile``: invent occupation and lifestyle consistent with the findings.
 8. ``pick_main_symptoms``: which symptoms the patient leads with, given their
@@ -7,6 +7,9 @@
    quality, location, triggers, what they tried). The model knows the diagnosis so the
    details fit it. Its answer is ground truth, written in plain words, and is checked
    so that it never names the diagnosis.
+10. ``describe_vital_effects``: how a symptom shifts the vitals, for symptoms missing
+   from ``data/vital_effects.json`` (see ``vitals.py``). Asked once per symptom; the
+   answer is saved to the table.
 
 ``OpenAICaseLLM`` needs ``OPENAI_API_KEY`` and ``OPENAI_MODEL``. ``OfflineCaseLLM`` is a
 deterministic stand-in for tests and runs without a key.
@@ -30,6 +33,8 @@ from shared import (
     find_leaks,
     forbidden_terms,
 )
+
+from case_generation.vitals import Shift, SymptomEffect, Vital, validate_effect
 
 # The schemas sent to the LLM have no defaults: structured output wants every field
 # listed. null means "nothing to say".
@@ -71,6 +76,21 @@ class MainSymptoms(BaseModel):
     main_symptoms: list[str]
 
 
+class ShiftFill(BaseModel):
+    vital: Vital
+    mean: float
+    sd: float
+
+
+class SymptomEffectFill(BaseModel):
+    symptom: str
+    shifts: list[ShiftFill]
+
+
+class VitalEffectsFill(BaseModel):
+    effects: list[SymptomEffectFill]
+
+
 class CaseLLM(Protocol):
     tokens: TokenCounter
 
@@ -86,6 +106,8 @@ class CaseLLM(Protocol):
         self, illness: Illness, main_symptoms: list[str], character: Character,
         profile: Profile,
     ) -> PresentIllness: ...
+
+    def describe_vital_effects(self, symptoms: list[str]) -> dict[str, SymptomEffect]: ...
 
 
 def _by_severity(symptoms: list[Symptom]) -> list[Symptom]:
@@ -132,6 +154,22 @@ def validate_present_illness(fill: PresentIllnessFill, illness: Illness) -> Pres
     )
 
 
+def validate_vital_effects(
+    fill: VitalEffectsFill, asked: list[str]
+) -> dict[str, SymptomEffect]:
+    """Keep only symptoms that were asked for (named as asked), clamp the shifts."""
+    by_name = {name.lower(): name for name in asked}
+    out = {}
+    for item in fill.effects:
+        name = by_name.get(item.symptom.lower())
+        if name is None:
+            continue
+        out[name] = validate_effect(
+            {s.vital: Shift(mean=s.mean, sd=abs(s.sd)) for s in item.shifts}
+        )
+    return out
+
+
 PROFILE_INSTRUCTIONS = """\
 You complete the profile of a synthetic patient for a medical training simulation.
 You get what is known from the patient's record. Invent what is missing:
@@ -174,6 +212,23 @@ patient would use them. NEVER name the diagnosis or any word of it, and no medic
 jargon. Use null for any field that
 does not apply to this complaint (e.g. radiation for a cough). Do not add symptoms
 beyond the ones given."""
+
+
+VITAL_EFFECTS_INSTRUCTIONS = """\
+You calibrate a medical training simulation. For each symptom, say how it changes a
+patient's vital signs at the doctor's visit, at the highest severity (100 of 100),
+compared with the same patient on a healthy day. The simulation scales the shift
+down for milder cases and adds it to the patient's normal values.
+For each vital the symptom itself changes, give the typical shift (mean) and its
+spread between patients (sd), in the vital's unit:
+heart_rate_bpm (beats/min), systolic_mmhg and diastolic_mmhg (mmHg), temperature_c
+(degrees C), respiratory_rate (breaths/min), spo2_percent (percentage points).
+Leave out vitals the symptom does not change; an empty list is common and fine
+(e.g. a runny nose). Do NOT add heart rate for fever: the simulation raises heart
+rate from temperature on its own. Be clinically realistic and conservative.
+Examples: Fever -> temperature_c +2.4 (sd 0.4), respiratory_rate +3 (sd 1).
+Sinus Pain -> heart_rate_bpm +6 (sd 3), systolic_mmhg +6 (sd 3). Nasal Discharge -> none.
+Use the symptom names exactly as given."""
 
 
 class OpenAICaseLLM:
@@ -255,10 +310,18 @@ class OpenAICaseLLM:
         )
         return validate_present_illness(fill, illness)
 
+    def describe_vital_effects(self, symptoms: list[str]) -> dict[str, SymptomEffect]:
+        fill = self._ask(
+            "describe_vital_effects", VITAL_EFFECTS_INSTRUCTIONS,
+            {"symptoms": symptoms}, VitalEffectsFill,
+        )
+        return validate_vital_effects(fill, symptoms)
+
 
 class OfflineCaseLLM:
     """No LLM: occupation unknown, the two most severe symptoms lead, nothing known
-    about the present illness."""
+    about the present illness, symptoms missing from the vital table have no effect
+    (and are not saved, so a later run with the LLM fills them)."""
 
     def __init__(self) -> None:
         self.tokens = TokenCounter()  # stays empty
@@ -281,3 +344,6 @@ class OfflineCaseLLM:
         profile: Profile,
     ) -> PresentIllness:
         return PresentIllness()
+
+    def describe_vital_effects(self, symptoms: list[str]) -> dict[str, SymptomEffect]:
+        return {}

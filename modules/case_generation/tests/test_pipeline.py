@@ -1,7 +1,7 @@
 import random
 from datetime import date
 
-from shared import Character, Findings, Illness, Symptom, Worry
+from shared import VITAL_NAMES, Character, Findings, Illness, Measurement, Symptom, Worry
 
 from case_generation.anchor import candidate_visits, cut_off
 from case_generation.character import draw_character
@@ -12,11 +12,24 @@ from case_generation.llm import (
     PresentIllnessFill,
     ProfileFill,
     SelfTreatmentFill,
+    ShiftFill,
+    SymptomEffectFill,
+    VitalEffectsFill,
     validate_main_symptoms,
     validate_present_illness,
+    validate_vital_effects,
 )
 from case_generation.organize import active_illnesses, findings, history
 from case_generation.pipeline import build_cases
+from case_generation.vitals import (
+    NORMAL,
+    Shift,
+    Vital,
+    VitalEffects,
+    as_measurements,
+    baseline,
+    draw_vitals,
+)
 from case_generation.symptoms import SymptomIndex, parse_symptoms
 
 
@@ -91,7 +104,9 @@ def test_medical_and_social_are_split(synthea_output):
     )
     assert meds[0].first_date == date(2016, 2, 1)
     assert meds[1].reason is None and meds[1].frequency is None
-    assert facts.vitals[0].value == "72"  # latest heart rate *before* the visit
+    vitals = {m.name: m.value for m in facts.vitals}
+    assert vitals["Heart rate"] == "72"  # latest heart rate *before* the visit
+    assert vitals["Blood pressure"] == "131/84"  # Synthea's "Systolic Blood Pressure"
     [stay] = history(known, day).hospitalizations
     assert (stay.kind, stay.reason, stay.start) == ("inpatient", "Pneumonia", date(2017, 3, 1))
 
@@ -152,6 +167,11 @@ class FakeLLM(OfflineCaseLLM):
     def __init__(self):
         super().__init__()
         self.profile_inputs = []
+        self.vital_questions = []
+
+    def describe_vital_effects(self, symptoms):
+        self.vital_questions.append(symptoms)
+        return {name: {} for name in symptoms}
 
     def fill_profile(self, profile, findings, illnesses):
         self.profile_inputs.append((profile, findings, illnesses))
@@ -164,7 +184,8 @@ class FakeLLM(OfflineCaseLLM):
 def test_build_cases_end_to_end(synthea_output):
     fhir_dir, csv_path = synthea_output
     llm = FakeLLM()
-    cases = build_cases(fhir_dir, csv_path, llm, seed=1)
+    table = VitalEffects(effects={"Fever": {Vital.TEMPERATURE: Shift(mean=2, sd=0)}})
+    cases = build_cases(fhir_dir, csv_path, llm, seed=1, table=table)
     assert [c.id for c in cases] == ["p-0001-2018-01-10", "p-0001-2020-09-01"]
     first = cases[0]
     assert first.profile.name == "Anna Smith"
@@ -175,10 +196,17 @@ def test_build_cases_end_to_end(synthea_output):
     assert first.main_symptoms == ["Cough"]
     # acetaminophen was prescribed at this visit -> cut
     assert [m.reason for m in first.history.medications] == ["Prediabetes"]
-    # same seed, same characters
-    assert [c.character for c in build_cases(fhir_dir, csv_path, FakeLLM(), seed=1)] == [
-        c.character for c in cases
-    ]
+    # step 10: five vitals dated on the visit day; the check-up values stay
+    today = [m for m in first.findings.vitals if m.date == first.visit_date]
+    assert {m.name for m in today} == set(VITAL_NAMES.values())
+    assert any(m.date < first.visit_date for m in first.findings.vitals)
+    # only symptoms missing from the table are asked, each once; answers are kept
+    assert llm.vital_questions == [["Cough", "Fatigue"], ["Sinus Pain"]]
+    assert table.get("fatigue") == {}
+    # same seed, same characters and vitals
+    again = build_cases(fhir_dir, csv_path, FakeLLM(), seed=1, table=table)
+    assert [c.character for c in again] == [c.character for c in cases]
+    assert [c.findings.vitals for c in again] == [c.findings.vitals for c in cases]
 
 
 def test_token_counter_sums_per_step_and_total():
@@ -231,3 +259,99 @@ def test_openai_calls_record_tokens():
     )
     assert present.quality == "dull ache"
     assert llm.tokens.steps["describe_present_illness"].calls == 1
+
+
+def test_openai_vital_effects_record_tokens_and_are_validated():
+    from types import SimpleNamespace
+
+    from shared import TokenCounter
+
+    from case_generation.llm import OpenAICaseLLM
+
+    usage = SimpleNamespace(input_tokens=200, output_tokens=40,
+                            input_tokens_details=None, output_tokens_details=None)
+    fill = VitalEffectsFill(effects=[
+        SymptomEffectFill(symptom="wheezing", shifts=[
+            ShiftFill(vital=Vital.SPO2, mean=-40, sd=-2),  # absurd -> clamped
+            ShiftFill(vital=Vital.RESPIRATORY_RATE, mean=6, sd=2),
+        ]),
+        SymptomEffectFill(symptom="Invented", shifts=[]),  # not asked -> dropped
+    ])
+    llm = OpenAICaseLLM.__new__(OpenAICaseLLM)
+    llm.model, llm.tokens = "test-model", TokenCounter()
+    llm.client = SimpleNamespace(responses=SimpleNamespace(
+        parse=lambda **kwargs: SimpleNamespace(output_parsed=fill, usage=usage)))
+    effects = llm.describe_vital_effects(["Wheezing"])
+    assert set(effects) == {"Wheezing"}
+    assert effects["Wheezing"][Vital.SPO2] == Shift(mean=-14, sd=2)
+    assert effects["Wheezing"][Vital.RESPIRATORY_RATE] == Shift(mean=6, sd=2)
+    step = llm.tokens.steps["describe_vital_effects"]
+    assert (step.calls, step.input_tokens, step.output_tokens) == (1, 200, 40)
+
+
+def test_validate_vital_effects_matches_asked_names():
+    fill = VitalEffectsFill(effects=[SymptomEffectFill(symptom="COUGH", shifts=[])])
+    assert validate_vital_effects(fill, ["Cough"]) == {"Cough": {}}
+
+
+def test_baseline_uses_latest_check_up_else_normal():
+    visit = date(2020, 9, 1)
+    facts = Findings(vitals=[
+        Measurement(name="Heart rate", value="66", unit="/min", date=date(2019, 1, 1)),
+        Measurement(name="Blood pressure", value="140/90", unit="mm[Hg]", date=date(2019, 1, 1)),
+        Measurement(name="Respiratory rate", value="30", unit="/min", date=visit),  # today
+    ])
+    base = baseline(facts, visit)
+    assert (base[Vital.HEART_RATE], base[Vital.SYSTOLIC], base[Vital.DIASTOLIC]) == (66, 140, 90)
+    assert base[Vital.RESPIRATORY_RATE] == NORMAL[Vital.RESPIRATORY_RATE]
+    assert base[Vital.TEMPERATURE] == NORMAL[Vital.TEMPERATURE]
+
+
+def _mean_vitals(symptoms, table, n=300):
+    import random
+
+    draws = [draw_vitals(dict(NORMAL), symptoms, table, random.Random(i)) for i in range(n)]
+    return {v: sum(d[v] for d in draws) / n for v in Vital}
+
+
+TABLE = VitalEffects(effects={
+    "Fever": {Vital.TEMPERATURE: Shift(mean=2.0, sd=0.2)},
+    "Chills": {Vital.TEMPERATURE: Shift(mean=1.0, sd=0.2)},
+})
+
+
+def test_fever_raises_temperature_and_heart_rate():
+    calm = _mean_vitals([], TABLE)
+    fever = _mean_vitals([Symptom(name="fever", severity=100)], TABLE)  # lookup ignores case
+    assert 38.6 < fever[Vital.TEMPERATURE] < 39.0
+    # about 10 bpm per degree above 37
+    assert 15 < fever[Vital.HEART_RATE] - calm[Vital.HEART_RATE] < 21
+
+
+def test_effects_scale_with_severity_and_the_largest_wins():
+    half = _mean_vitals([Symptom(name="Fever", severity=50)], TABLE)
+    assert 37.6 < half[Vital.TEMPERATURE] < 38.0
+    both = _mean_vitals([Symptom(name="Fever", severity=100),
+                         Symptom(name="Chills", severity=100)], TABLE)
+    assert both[Vital.TEMPERATURE] < 39.0  # not 2.0 + 1.0
+    absent = _mean_vitals([Symptom(name="Fever", severity=0)], TABLE)
+    assert absent[Vital.TEMPERATURE] < 37.0
+
+
+def test_drawn_vitals_stay_plausible():
+    import random
+
+    extreme = VitalEffects(effects={"X": {Vital.SPO2: Shift(mean=-14, sd=5),
+                                          Vital.DIASTOLIC: Shift(mean=30, sd=5)}})
+    for i in range(200):
+        v = draw_vitals(dict(NORMAL), [Symptom(name="X", severity=100)], extreme,
+                        random.Random(i))
+        assert 82 <= v[Vital.SPO2] <= 100
+        assert v[Vital.DIASTOLIC] <= v[Vital.SYSTOLIC] - 20
+    [hr, bp, temp, rr, spo2] = as_measurements(dict(NORMAL), date(2020, 9, 1))
+    assert (bp.name, bp.value, temp.value, spo2.unit) == ("Blood pressure", "122/79", "36.8", "%")
+
+
+def test_committed_vital_table_loads():
+    table = VitalEffects.load()
+    assert table.get("Fever")[Vital.TEMPERATURE].mean > 1

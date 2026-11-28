@@ -3,14 +3,14 @@ import {
   Droplet,
   Gauge,
   HeartPulse,
-  Pill,
-  ShieldAlert,
+  LoaderCircle,
+  Stethoscope,
   Thermometer,
   Wind,
   type LucideIcon,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
-import type { PatientIntake } from '../api'
+import { useState, type ReactNode } from 'react'
+import { checkVital, type PatientIntake, type VitalCheck, type VitalKind } from '../api'
 import { Tile } from './Tile'
 
 function initials(name: string) {
@@ -22,51 +22,95 @@ function initials(name: string) {
     .toUpperCase()
 }
 
-function Vital({ icon: Icon, label, value, unit }: {
+const VITALS: { kind: VitalKind; icon: LucideIcon; label: string; unit: string }[] = [
+  { kind: 'heart_rate', icon: HeartPulse, label: 'Heart rate', unit: 'bpm' },
+  { kind: 'blood_pressure', icon: Gauge, label: 'Blood pr.', unit: 'mmHg' },
+  { kind: 'temperature', icon: Thermometer, label: 'Temp', unit: '°C' },
+  { kind: 'respiratory_rate', icon: Wind, label: 'Resp. rate', unit: '/min' },
+  { kind: 'spo2', icon: Droplet, label: 'SpO₂', unit: '%' },
+]
+
+function Vital({ icon: Icon, label, unit, check, loading, onMeasure }: {
   icon: LucideIcon
   label: string
-  value: string | number | null
-  unit?: string
+  unit: string
+  check: VitalCheck | undefined
+  loading: boolean
+  onMeasure: () => void
 }) {
-  return (
-    <div className="rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-100">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-500">
-        <Icon className="size-3.5" />
-        {label}
-      </div>
-      <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
-        {value ?? '—'}
-        {value != null && unit && <span className="ml-0.5 text-xs font-medium text-slate-500">{unit}</span>}
-      </div>
+  const heading = (
+    <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+      <Icon className="size-3.5" />
+      {label}
     </div>
+  )
+
+  if (check) {
+    return (
+      <div className="rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-100">
+        {heading}
+        {check.value != null ? (
+          <div className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+            {check.value}
+            <span className="ml-0.5 text-xs font-medium text-slate-500">{unit}</span>
+          </div>
+        ) : (
+          <div className="mt-1.5 text-sm text-slate-400">Not measured</div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onMeasure}
+      disabled={loading}
+      className="group rounded-xl bg-white px-3 py-2.5 text-left outline-1 -outline-offset-1 outline-slate-300 outline-dashed transition hover:bg-teal-50/60 hover:outline-teal-400 disabled:cursor-wait"
+    >
+      {heading}
+      <div className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-teal-600 group-hover:text-teal-700">
+        {loading ? <LoaderCircle className="size-3.5 animate-spin" /> : <Stethoscope className="size-3.5" />}
+        {loading ? 'Measuring…' : 'Measure'}
+      </div>
+    </button>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{title}</h3>
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{title}</h3>
+        {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
+      </div>
       {children}
     </div>
   )
 }
 
-function List({ items, icon: Icon }: { items: string[]; icon: LucideIcon }) {
-  if (items.length === 0) return <p className="text-sm text-slate-400">None recorded</p>
-  return (
-    <ul className="space-y-1.5">
-      {items.map((item) => (
-        <li key={item} className="flex items-start gap-2 text-sm text-slate-700">
-          <Icon className="mt-0.5 size-3.5 shrink-0 text-slate-400" />
-          {item}
-        </li>
-      ))}
-    </ul>
-  )
-}
+export function PatientTile({ sessionId, intake, initialChecks }: {
+  sessionId: string
+  intake: PatientIntake
+  initialChecks: VitalCheck[]
+}) {
+  const [checks, setChecks] = useState<VitalCheck[]>(initialChecks)
+  const [pending, setPending] = useState<VitalKind[]>([])
+  const [failed, setFailed] = useState(false)
 
-export function PatientTile({ intake }: { intake: PatientIntake }) {
-  const { vitals } = intake
+  async function measure(kind: VitalKind) {
+    setFailed(false)
+    setPending((p) => [...p, kind])
+    try {
+      const check = await checkVital(sessionId, kind)
+      setChecks((c) => (c.some((x) => x.kind === kind) ? c : [...c, check]))
+    } catch {
+      setFailed(true)
+    } finally {
+      setPending((p) => p.filter((k) => k !== kind))
+    }
+  }
+
   return (
     <Tile title="Patient" icon={ClipboardList}>
       <div className="scroll-thin flex-1 space-y-6 overflow-y-auto p-5">
@@ -88,40 +132,21 @@ export function PatientTile({ intake }: { intake: PatientIntake }) {
           <p className="mt-1 text-sm font-medium text-amber-950">{intake.reason_for_visit}</p>
         </div>
 
-        <Section title="Vitals">
+        <Section title="Vitals" hint={`${checks.length} of ${VITALS.length} checked`}>
           <div className="grid grid-cols-2 gap-2">
-            <Vital icon={HeartPulse} label="Heart rate" value={vitals.heart_rate_bpm} unit="bpm" />
-            <Vital icon={Gauge} label="Blood pr." value={vitals.blood_pressure} unit="mmHg" />
-            <Vital icon={Thermometer} label="Temp" value={vitals.temperature_c} unit="°C" />
-            <Vital icon={Wind} label="Resp. rate" value={vitals.respiratory_rate} unit="/min" />
-            <Vital icon={Droplet} label="SpO₂" value={vitals.spo2_percent} unit="%" />
+            {VITALS.map((v) => (
+              <Vital
+                key={v.kind}
+                icon={v.icon}
+                label={v.label}
+                unit={v.unit}
+                check={checks.find((c) => c.kind === v.kind)}
+                loading={pending.includes(v.kind)}
+                onMeasure={() => void measure(v.kind)}
+              />
+            ))}
           </div>
-        </Section>
-
-        <Section title="Medical history">
-          <List items={intake.past_medical_history} icon={ClipboardList} />
-        </Section>
-
-        <Section title="Medications">
-          <List items={intake.medications} icon={Pill} />
-        </Section>
-
-        <Section title="Allergies">
-          {intake.allergies.length === 0 ? (
-            <p className="text-sm text-slate-400">No known allergies</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {intake.allergies.map((a) => (
-                <span
-                  key={a}
-                  className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 ring-1 ring-rose-200"
-                >
-                  <ShieldAlert className="size-3" />
-                  {a}
-                </span>
-              ))}
-            </div>
-          )}
+          {failed && <p className="mt-2 text-xs text-rose-600">Could not measure. Please try again.</p>}
         </Section>
       </div>
     </Tile>

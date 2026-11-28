@@ -33,8 +33,9 @@ purpose, because they add many failure points in non-verbal communication.
 pyproject.toml            # uv workspace root (virtual, no package of its own)
 backend/                  # FastAPI app: package `backend`, src/backend/
   main.py                 #   API routes (/api/...), entry point `uv run backend`
+  cases.py                #   loads a case + briefing per session, builds the intake
   sessions.py             #   in-memory session store (lost on restart)
-  mock_patient.py         #   placeholder intake + canned streaming replies
+  mock_patient.py         #   placeholder canned streaming replies
 modules/
   shared/                 # package `shared`: Pydantic models, PatientResponder protocol,
                           #   TokenCounter, spoiler guard (leaks.py)
@@ -73,8 +74,16 @@ data models.
 
 The page has three tiles: patient intake info (left), the chat (centre) and the
 student's notes (right).
-- The intake tile shows only what a doctor would know at the start (`PatientIntake`).
+- Each new session loads a random case from `data/cases/` that has a briefing in
+  `data/briefings/`. The `Case` stays on the server (`Session.case`).
+- The intake tile shows only what a doctor would know at the start (`PatientIntake`:
+  name, age, sex, occupation, and the briefing's opening statement as reason for
+  visit). No history, medications or allergies: the student asks for them.
   **Never send the diagnosis or hidden findings to the frontend.**
+- Vitals start hidden. Clicking one calls `POST /api/sessions/{id}/vitals/{kind}`,
+  which returns the value measured on the visit day, or "not measured" (older
+  check-up values do not count). Checks are stored in `Session.vital_checks`; the
+  actor LLM must be told about each one when it is built.
 - Chat: `POST /api/sessions/{id}/messages` streams the patient reply as chunked plain
   text. The backend calls `session.responder.reply(history)`. Any object that matches
   `shared.PatientResponder` (an async iterator of text chunks) can replace `MockPatient`.
@@ -84,8 +93,9 @@ student's notes (right).
 
 ## Status
 
-- The website runs end to end against a mock patient.
-- Part 1 (case_generation) works. Part 2 has the briefing step (Case -> filled
+- The website runs end to end on real cases, but the chat still uses the mock patient
+  (its canned replies do not match the case).
+- Part 1 (case_generation) works, including generated visit-day vitals (step 10). Part 2 has the briefing step (Case -> filled
   `patient_case.json` via glossary, recall and tables). The actor LLM is not built yet.
 - **Never let the diagnosis reach the actor**: anything written for it goes through
   `shared.leaks` / `patient_simulation.briefing.Guard`.
@@ -95,5 +105,3 @@ student's notes (right).
   - The models in `shared` are placeholders. Cases will be imported from a medical
     database that follows a standard medical record format; ask which one before
     remodelling.
-  - Vitals will not be shown for free. The student will have to use commands to check
-    them, so the intake tile will shrink.
