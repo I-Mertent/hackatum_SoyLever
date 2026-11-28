@@ -29,7 +29,8 @@ For each diagnosis in the assessment, in the same order:
 
 Then:
 
-- `worth_asking`: up to three items marked "not disclosed" that would clearly have helped confirm or rule out the student's diagnoses or the true diagnosis. Only items that matter; an empty list is fine.
+- `relevant_vitals`: the vital signs a careful student should check for this presentation, as `vital.*` ids from <evidence>, each with a short reason. Judge from what the student knew (the reason for the visit and what the patient told them), not from the values you can see: a vital that turns out normal can still be relevant, because it helps rule something out. Include a vital whether or not the student checked it. Usually two to four; an empty list is fine if none matter.
+- `worth_asking`: up to three history items marked "not disclosed" that would clearly have helped confirm or rule out the student's diagnoses or the true diagnosis. Don't list vitals here: unchecked vitals belong in `relevant_vitals`. Only items that matter; an empty list is fine.
 - `summary`: two to four sentences addressed to the student ("you"): what was right, the most important error or gap, and one concrete suggestion. Name the true diagnosis.
 
 # Rules

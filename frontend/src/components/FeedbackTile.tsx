@@ -157,18 +157,24 @@ function HypothesisCard({ rank, review, evidence }: {
   )
 }
 
-function Stat({ label, value, total }: { label: string; value: number; total: number }) {
+function Stat({ label, value, total, empty }: { label: string; value: number; total: number; empty?: string }) {
   const pct = total ? Math.round((value / total) * 100) : 0
   return (
     <div className="rounded-xl bg-white/70 px-3.5 py-2.5 ring-1 ring-slate-200/70">
       <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-0.5 text-base font-semibold tabular-nums text-slate-900">
-        {value}
-        <span className="text-xs font-medium text-slate-400"> / {total}</span>
-      </p>
-      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-200">
-        <div className="h-full rounded-full bg-teal-500" style={{ width: `${pct}%` }} />
-      </div>
+      {!total && empty ? (
+        <p className="mt-0.5 text-base font-semibold text-slate-400">{empty}</p>
+      ) : (
+        <p className="mt-0.5 text-base font-semibold tabular-nums text-slate-900">
+          {value}
+          <span className="text-xs font-medium text-slate-400"> / {total}</span>
+        </p>
+      )}
+      {(total > 0 || !empty) && (
+        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full bg-teal-500" style={{ width: `${pct}%` }} />
+        </div>
+      )}
     </div>
   )
 }
@@ -176,7 +182,10 @@ function Stat({ label, value, total }: { label: string; value: number; total: nu
 function FeedbackView({ feedback }: { feedback: Feedback }) {
   const evidence = useMemo(() => new Map(feedback.evidence.map((e) => [e.id, e])), [feedback])
   const history = feedback.evidence.filter((e) => e.source === 'history')
-  const vitals = feedback.evidence.filter((e) => e.source === 'vital')
+  // Only the vitals the reviewer judged relevant for this presentation count.
+  const vitals = feedback.review.relevant_vitals
+    .map((v) => ({ ...v, item: evidence.get(v.evidence_id) }))
+    .filter((v): v is typeof v & { item: Evidence } => v.item?.source === 'vital')
   const rank = rankText(feedback.true_diagnosis_rank)
 
   return (
@@ -190,7 +199,12 @@ function FeedbackView({ feedback }: { feedback: Feedback }) {
         <p className="mt-3 text-sm leading-relaxed text-slate-700">{feedback.review.summary}</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <Stat label="History uncovered" value={history.filter((e) => e.disclosed).length} total={history.length} />
-          <Stat label="Relevant vitals checked" value={vitals.filter((e) => e.disclosed).length} total={vitals.length} />
+          <Stat
+            label="Relevant vitals checked"
+            value={vitals.filter((v) => v.item.disclosed).length}
+            total={vitals.length}
+            empty="None needed"
+          />
         </div>
       </div>
 
@@ -202,6 +216,32 @@ function FeedbackView({ feedback }: { feedback: Feedback }) {
           ))}
         </div>
       </section>
+
+      {vitals.length > 0 && (
+        <section>
+          <Heading>Vitals that mattered</Heading>
+          <ul className="space-y-2">
+            {vitals.map((v) => (
+              <li key={v.evidence_id} className="flex gap-2.5 rounded-xl bg-white px-3.5 py-3 ring-1 ring-slate-200/80">
+                {v.item.disclosed ? (
+                  <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Checked" />
+                ) : (
+                  <CircleHelp className="mt-0.5 size-4 shrink-0 text-amber-500" aria-label="Not checked" />
+                )}
+                <div>
+                  <p className="text-sm font-medium text-slate-800">
+                    {v.item.text}
+                    <span className={`ml-2 text-[11px] font-medium ${v.item.disclosed ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      {v.item.disclosed ? 'Checked' : 'Not checked'}
+                    </span>
+                  </p>
+                  {v.why && <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{v.why}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {feedback.review.worth_asking.length > 0 && (
         <section>

@@ -99,8 +99,15 @@ export interface WorthAsking {
   why: string
 }
 
+export interface RelevantVital {
+  evidence_id: string
+  why: string
+}
+
 export interface Review {
   hypotheses: HypothesisReview[]
+  /** Vitals worth checking for this presentation (the reviewer's judgement), checked or not. */
+  relevant_vitals: RelevantVital[]
   worth_asking: WorthAsking[]
   summary: string
 }

@@ -239,7 +239,8 @@ class FakeReviewer:
             raise RuntimeError("model down")
         from shared import Feedback, Review
         return Feedback(diagnosis=case.reason_for_visit.name, true_diagnosis_rank=1,
-                        review=Review(hypotheses=[], worth_asking=[], summary="Good."),
+                        review=Review(hypotheses=[], relevant_vitals=[], worth_asking=[],
+                                      summary="Good."),
                         evidence=evidence)
 
 

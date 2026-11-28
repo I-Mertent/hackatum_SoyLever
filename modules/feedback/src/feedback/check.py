@@ -44,6 +44,11 @@ def check_review(review: Review, assessment: Assessment, evidence: list[Evidence
             elif not ev[m.evidence_id].disclosed:
                 errs.append(f"diagnosis {n}: missed_evidence {m.evidence_id!r} was never "
                             f"disclosed; it belongs in worth_asking, if anywhere.")
+    for v in review.relevant_vitals:
+        if v.evidence_id not in ev:
+            errs.append(f"relevant_vitals cites unknown id {v.evidence_id!r}.")
+        elif ev[v.evidence_id].source != "vital":
+            errs.append(f"relevant_vitals {v.evidence_id!r} is not a vital; use vital.* ids.")
     for w in review.worth_asking:
         if w.evidence_id not in ev:
             errs.append(f"worth_asking cites unknown id {w.evidence_id!r}.")
@@ -53,8 +58,9 @@ def check_review(review: Review, assessment: Assessment, evidence: list[Evidence
 
 
 def clean_review(review: Review, evidence: list[Evidence]) -> Review:
-    """Drop what cannot be shown: unknown ids, and missed or worth-asking items on the
-    wrong side of the disclosure line. Finding statuses that follow from the cited ids
+    """Drop what cannot be shown: unknown ids, missed or worth-asking items on the wrong
+    side of the disclosure line, relevant "vitals" that are not vitals (and repeats),
+    and vitals under worth asking (they are listed with the relevant vitals). Finding statuses that follow from the cited ids
     are corrected; the rest is kept as the model wrote it."""
     ev = {e.id: e for e in evidence}
 
@@ -73,6 +79,14 @@ def clean_review(review: Review, evidence: list[Evidence]) -> Review:
             "missed_evidence": [m for m in hr.missed_evidence
                                 if m.evidence_id in ev and ev[m.evidence_id].disclosed],
         }))
+    vitals, seen = [], set()
+    for v in review.relevant_vitals:
+        if v.evidence_id in ev and ev[v.evidence_id].source == "vital" and v.evidence_id not in seen:
+            vitals.append(v)
+            seen.add(v.evidence_id)
+    # Unchecked vitals are shown with the relevant vitals, not again under "worth asking".
     worth = [w for w in review.worth_asking
-             if w.evidence_id in ev and not ev[w.evidence_id].disclosed]
-    return review.model_copy(update={"hypotheses": hypotheses, "worth_asking": worth})
+             if w.evidence_id in ev and not ev[w.evidence_id].disclosed
+             and ev[w.evidence_id].source != "vital"]
+    return review.model_copy(update={"hypotheses": hypotheses, "relevant_vitals": vitals,
+                                     "worth_asking": worth})

@@ -98,6 +98,12 @@ class HypothesisReview(BaseModel):
     comment: str
 
 
+class RelevantVital(BaseModel):
+    evidence_id: str
+    """A ``vital.*`` item: a vital a careful student should check for this presentation."""
+    why: str
+
+
 class WorthAsking(BaseModel):
     evidence_id: str
     """An item the student never learned."""
@@ -107,7 +113,11 @@ class WorthAsking(BaseModel):
 class Review(BaseModel):
     hypotheses: list[HypothesisReview]
     """One per assessment diagnosis, same order."""
+    relevant_vitals: list[RelevantVital]
+    """Vitals worth checking for this presentation, checked or not (the reviewer's
+    judgement; normal values count too, since they help rule things out)."""
     worth_asking: list[WorthAsking]
+    """History items the student never learned that would have helped (not vitals)."""
     summary: str
 
 

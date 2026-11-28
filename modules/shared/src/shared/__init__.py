@@ -9,6 +9,7 @@ from shared.assessment import (
     Hypothesis,
     HypothesisReview,
     MissedEvidence,
+    RelevantVital,
     Review,
     WorthAsking,
 )
@@ -78,6 +79,7 @@ __all__ = [
     "PatientResponder",
     "PresentIllness",
     "Profile",
+    "RelevantVital",
     "Review",
     "Role",
     "SelfTreatment",

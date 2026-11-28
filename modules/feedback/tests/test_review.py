@@ -21,6 +21,7 @@ from shared import (
     Illness,
     MissedEvidence,
     Profile,
+    RelevantVital,
     Review,
     Sex,
     Talkativeness,
@@ -95,6 +96,8 @@ def good_review() -> Review:
                 comment="A reasonable alternative.",
             ),
         ],
+        relevant_vitals=[RelevantVital(evidence_id="vital.temperature",
+                                       why="A fever points to an infection.")],
         worth_asking=[WorthAsking(evidence_id="C1", why="Supports an infection.")],
         summary="You named the diagnosis, viral sinusitis.",
     )
@@ -179,6 +182,32 @@ def test_checks_catch_claims_the_evidence_contradicts():
     assert "'D1' was never disclosed" in errors
     assert "worth_asking 'A1' was already disclosed" in errors
     assert "the student gave 1 findings_for but the review checks 0" in errors
+
+
+def test_relevant_vitals_must_be_vitals():
+    bad = good_review()
+    bad.relevant_vitals = [RelevantVital(evidence_id="A1", why="x"),
+                           RelevantVital(evidence_id="vital.spo2", why="y")]
+    errors = "\n".join(check_review(bad, ASSESSMENT, EVIDENCE))
+    assert "relevant_vitals 'A1' is not a vital" in errors
+    assert "relevant_vitals cites unknown id 'vital.spo2'" in errors  # not measured
+
+
+def test_clean_keeps_relevant_vitals_once_and_out_of_worth_asking():
+    unchecked = Evidence(id="vital.heart_rate", source="vital", text="Heart rate: 104 /min",
+                         disclosed=False)
+    evidence = [*EVIDENCE, unchecked]
+    bad = good_review()
+    bad.relevant_vitals = [RelevantVital(evidence_id="vital.temperature", why="fever"),
+                           RelevantVital(evidence_id="vital.temperature", why="again"),
+                           RelevantVital(evidence_id="vital.heart_rate", why="infection"),
+                           RelevantVital(evidence_id="A1", why="not a vital")]
+    bad.worth_asking = [WorthAsking(evidence_id="vital.heart_rate", why="x"),
+                        WorthAsking(evidence_id="C1", why="y")]
+    cleaned = clean_review(bad, evidence)
+    assert [v.evidence_id for v in cleaned.relevant_vitals] == ["vital.temperature",
+                                                                "vital.heart_rate"]
+    assert [w.evidence_id for w in cleaned.worth_asking] == ["C1"]
 
 
 def test_clean_fixes_statuses_and_drops_what_cannot_be_shown():

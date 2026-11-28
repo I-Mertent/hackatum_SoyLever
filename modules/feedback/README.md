@@ -17,7 +17,10 @@ findings for and against (`shared.Assessment`). One reviewer LLM call checks it:
   The conversation itself is not sent; the student reviews it themselves.
 - **Output** (`shared.Review`, structured): per diagnosis, whether it is the true one,
   its plausibility, a check of every finding the student wrote, and disclosed evidence
-  they left out; plus a few undisclosed items worth asking about, and a summary.
+  they left out; the vitals worth checking for this presentation (`relevant_vitals`,
+  judged from what the student knew, so a normal value can count; the UI's "Relevant
+  vitals checked" counts only these); a few undisclosed history items worth asking
+  about; and a summary.
 - Each finding gets a **status**: `disclosed` (true, learned in the visit),
   `not_elicited` (true, but never learned), `consistent_negative` (an absence the case
   confirms; whether it was asked is not known without the conversation) or `wrong`.
@@ -26,7 +29,9 @@ findings for and against (`shared.Assessment`). One reviewer LLM call checks it:
 
 **Checked by code** (`check.py`): every cited id exists; "disclosed" findings cite
 disclosed evidence and "not_elicited" ones only undisclosed evidence; missed evidence
-was disclosed and "worth asking" was not; one check per diagnosis and per finding. A
+was disclosed and "worth asking" was not; relevant vitals are `vital.*` items (cleaning
+  also drops repeats, and vitals from "worth asking"); one check per diagnosis and per
+  finding. A
 review with problems is asked again once with the problems; what remains is cleaned
 and listed in `Feedback.review_issues`. The true diagnosis' rank is derived in code.
 

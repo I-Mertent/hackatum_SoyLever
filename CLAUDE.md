@@ -101,8 +101,10 @@ student's notes (right).
   `feedback.Reviewer`: one LLM call that sees the true diagnosis, the evidence list
   (briefing facts from `ActorPatient.evidence()` plus visit-day vitals, each marked
   disclosed or not, plus the details the patient made up in the conversation; what
-  the intake tile shows counts as disclosed from the start) and the assessment, but not the conversation. Its claims are
-  checked against the evidence list in code. `GET .../feedback` returns it again;
+  the intake tile shows counts as disclosed from the start) and the assessment, but not the conversation. It also
+  judges which vitals were relevant for the presentation (`Review.relevant_vitals`);
+  the UI's "Relevant vitals checked" counts only those. Its claims are checked
+  against the evidence list in code. `GET .../feedback` returns it again;
   `POST .../feedback` retries a failed review.
 - UI for the end of the visit: "End visit" in the header swaps the chat tile for the
   assessment form (`AssessmentTile`; "Back to consultation" keeps the chat). The notes
