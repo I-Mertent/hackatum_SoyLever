@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 [manifest]
 members = [
     "backend",
+    "case-generation",
     "shared",
 ]
 
@@ -55,6 +56,11 @@ requires-dist = [
     { name = "shared", editable = "modules/shared" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
 ]
+
+[[package]]
+name = "case-generation"
+version = "0.1.0"
+source = { editable = "modules/case_generation" }
 
 [[package]]
 name = "click"
