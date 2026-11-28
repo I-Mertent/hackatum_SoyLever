@@ -4,7 +4,9 @@ import asyncio
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
+from openai import APITimeoutError
 from shared import ChatMessage, PatientResponder, Role, TensionTrait, TokenCounter, TrustTrait, VitalKind
 
 from patient_simulation.actor import (
@@ -15,7 +17,7 @@ from patient_simulation.actor import (
     render_system_prompt,
 )
 from patient_simulation.actor.emotion import Axis
-from patient_simulation.actor.responder import FALLBACK_UTTERANCE
+from patient_simulation.actor.responder import FALLBACK_UTTERANCE, PatientTimeout
 from patient_simulation.actor.turn import TOOL, EncounterState, validate
 from patient_simulation.briefing import build_briefing
 
@@ -252,6 +254,19 @@ def test_vital_check_during_a_turn_stays_new(briefing, terms):
     assert "check your oxygen (just now" in responses.requests[1]["input"][-1]["content"]
 
 
+def test_evidence_lists_every_fact_and_what_was_disclosed(briefing, terms):
+    c = compile_briefing(briefing)
+    opening = next(f.id for f in c.facts if f.tier == "A")
+    actor, _ = actor_with(briefing, [reply("My face hurts.", [(opening, "opening", "")])], terms)
+    asyncio.run(actor.respond(student("What brings you in?")))
+    evidence = actor.evidence()
+    assert [e.id for e in evidence] == [f.id for f in c.facts]
+    got = next(e for e in evidence if e.id == opening)
+    assert (got.disclosed, got.how, got.turn, got.source) == (True, "opening", 1, "history")
+    assert all(not e.disclosed for e in evidence if e.id != opening)
+    assert all(e.tier in {"A", "B", "C", "D"} for e in evidence)
+
+
 def test_failing_reply_is_retried_with_the_errors(briefing, terms):
     tokens = TokenCounter()
     actor, responses = actor_with(briefing, [
@@ -375,3 +390,73 @@ def test_appraisal_reason_naming_the_diagnosis_is_dropped(briefing, terms):
     assert actor.state.last_reason is None
     assert "sinusitis" not in responses.requests[0]["input"][-1]["content"].lower()
     assert actor.state.feelings[Axis.TENSION] > 0  # the judgement itself still counts
+
+
+# --- Time limits ------------------------------------------------------------------------
+
+
+def _api_timeout():
+    return APITimeoutError(request=httpx.Request("POST", "https://api.openai.com/v1/responses"))
+
+
+class StallingResponses(FakeResponses):
+    """Like FakeResponses, but the actor call (or the appraisal) times out or stalls."""
+
+    def __init__(self, replies, *, actor="ok", appraise="ok"):
+        super().__init__(replies)
+        self.actor, self.appraise = actor, appraise
+
+    async def create(self, **kwargs):
+        mode = self.appraise if kwargs["tool_choice"]["name"] == "appraise_turn" else self.actor
+        if mode == "timeout":
+            raise _api_timeout()
+        if mode == "stall":
+            await asyncio.sleep(5)
+        return await super().create(**kwargs)
+
+
+def _stalling_actor(briefing, **modes):
+    responses = StallingResponses([reply("Hello.")], **modes)
+    actor = ActorPatient(briefing, client=SimpleNamespace(responses=responses),
+                         model="test-model")
+    return actor, responses
+
+
+def test_every_call_has_a_time_limit(briefing, terms):
+    actor, responses = actor_with(briefing, [reply("Hello.")], terms)
+    asyncio.run(actor.respond(student("Hi.")))
+    assert responses.requests[0]["timeout"] == actor.call_timeout == 60.0
+    assert responses.appraisal_requests[0]["timeout"] == actor.appraiser.timeout == 20.0
+
+
+def test_time_limits_can_be_set_from_the_environment(briefing, monkeypatch):
+    monkeypatch.setenv("ACTOR_CALL_TIMEOUT", "30")
+    monkeypatch.setenv("ACTOR_TURN_TIMEOUT", "not a number")
+    actor, _ = actor_with(briefing, [])
+    assert (actor.call_timeout, actor.turn_timeout) == (30.0, 150.0)
+
+
+def test_timed_out_turn_raises_and_leaves_the_state_unchanged(briefing):
+    actor, _ = _stalling_actor(briefing, actor="timeout")
+    before = (actor.state.feelings, actor.state.turn)
+    with pytest.raises(PatientTimeout):
+        asyncio.run(actor.respond(student("How long has it hurt?")))
+    assert (actor.state.feelings, actor.state.turn) == before
+    assert actor.state.warnings == [] and actor.turns == []
+
+
+def test_a_stalled_turn_is_cut_off_at_the_turn_deadline(briefing):
+    actor, _ = _stalling_actor(briefing, actor="stall")
+    actor.turn_timeout = 0.05
+    with pytest.raises(PatientTimeout):
+        asyncio.run(actor.respond(student("Hi.")))
+    assert actor.state.turn == 0 and not actor._lock.locked()
+
+
+def test_failed_appraisal_does_not_block_the_reply(briefing):
+    actor, _ = _stalling_actor(briefing, appraise="timeout")
+    before = actor.state.feelings
+    assert asyncio.run(actor.respond(student("Hi."))) == "Hello."
+    assert actor.state.feelings == before  # counted as no change
+    assert any("appraisal failed (APITimeoutError)" in w
+               for _, ws in actor.state.warnings for w in ws)

@@ -176,8 +176,6 @@ def disclosure(ctx: Context) -> Disclosure:
     if c.tension in _WORRIED:
         worry = "being worried it might be something serious"
         (c_items if c.talkativeness == Talkativeness.TERSE else b).append(worry)
-    if c.talkativeness == Talkativeness.CHATTY:
-        b.append("bits of their daily life (work, hobbies) while talking")
     c_items.append("the details in history_of_present_illness, past_medical_history "
                    "and social_history, each when the student asks about that topic")
     return Disclosure(

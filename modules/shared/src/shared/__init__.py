@@ -1,5 +1,17 @@
 """Data models and interfaces shared by all SoyLever modules."""
 
+from shared.assessment import (
+    MAX_HYPOTHESES,
+    Assessment,
+    Evidence,
+    Feedback,
+    FindingCheck,
+    Hypothesis,
+    HypothesisReview,
+    MissedEvidence,
+    Review,
+    WorthAsking,
+)
 from shared.case import (
     Case,
     Character,
@@ -39,25 +51,34 @@ from shared.responder import PatientResponder
 from shared.usage import StepUsage, TokenCounter
 
 __all__ = [
+    "MAX_HYPOTHESES",
     "VITAL_NAMES",
+    "Assessment",
     "Case",
     "Character",
     "ChatMessage",
     "Event",
+    "Evidence",
+    "Feedback",
+    "FindingCheck",
     "Findings",
     "HealthKnowledge",
     "History",
     "Hospitalization",
+    "Hypothesis",
+    "HypothesisReview",
     "Illness",
     "Lifestyle",
     "Measurement",
     "Medication",
+    "MissedEvidence",
     "Notes",
     "PastCondition",
     "PatientIntake",
     "PatientResponder",
     "PresentIllness",
     "Profile",
+    "Review",
     "Role",
     "SelfTreatment",
     "Sex",
@@ -72,6 +93,7 @@ __all__ = [
     "TrustTrait",
     "ShameTrait",
     "DominanceTrait",
+    "WorthAsking",
     "find_leaks",
     "forbidden_terms",
 ]

@@ -17,6 +17,11 @@ session. Each student message is one turn:
    leftover problems are cleaned up and logged in ``state.warnings``.
 5. The state is updated and only the utterance is streamed to the student.
 
+Time limits (``shared.limits``): each call times out after ``ACTOR_CALL_TIMEOUT``
+seconds (default 60), the whole turn after ``ACTOR_TURN_TIMEOUT`` (default 150). A
+turn that runs out raises ``PatientTimeout`` and leaves the state as it was, so the
+student can simply send the message again.
+
 Needs ``OPENAI_API_KEY`` and ``ACTOR_MODEL`` or ``OPENAI_MODEL`` (e.g. ``gpt-6.2-sol``).
 Optional: ``ACTOR_REASONING_EFFORT`` (e.g. ``low`` for faster replies), and the
 appraiser's ``APPRAISER_MODEL`` and ``APPRAISER_REASONING_EFFORT``.
@@ -32,7 +37,9 @@ from collections.abc import AsyncIterator
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from shared import Case, Character, ChatMessage, Role, TokenCounter, VitalKind
+from openai import APITimeoutError
+from shared import Case, Character, ChatMessage, Evidence, Role, TokenCounter, VitalKind
+from shared.limits import CLIENT_MAX_RETRIES, seconds
 
 from patient_simulation.actor import emotion
 from patient_simulation.actor.appraise import Appraiser, appraiser_model, record_usage
@@ -54,8 +61,16 @@ from patient_simulation.actor.turn import (
 log = logging.getLogger(__name__)
 
 MAX_RETRIES = 1
+CALL_TIMEOUT = 60.0
+"""Seconds per actor call (``ACTOR_CALL_TIMEOUT``)."""
+TURN_TIMEOUT = 150.0
+"""Seconds for a whole turn: appraisal, actor call and its retry (``ACTOR_TURN_TIMEOUT``)."""
 NO_TURN = f"the model did not call {TOOL_NAME}"
 FALLBACK_UTTERANCE = "Sorry, I lost my train of thought there. Could you ask me that again?"
+
+
+class PatientTimeout(TimeoutError):
+    """A turn ran out of time. Nothing of it was recorded."""
 
 
 def guard_terms(case: Case, glossary=None) -> list[str]:
@@ -108,9 +123,11 @@ class ActorPatient:
         if client is None:
             from openai import AsyncOpenAI
 
-            client = AsyncOpenAI()
+            client = AsyncOpenAI(max_retries=CLIENT_MAX_RETRIES)
         self.client = client
         self.tokens = tokens if tokens is not None else TokenCounter()
+        self.call_timeout = seconds("ACTOR_CALL_TIMEOUT", CALL_TIMEOUT)
+        self.turn_timeout = seconds("ACTOR_TURN_TIMEOUT", TURN_TIMEOUT)
         self.forbidden = list(forbidden_terms)
         self.reasoning_effort = reasoning_effort or os.environ.get("ACTOR_REASONING_EFFORT")
         self.max_retries = max_retries
@@ -156,47 +173,74 @@ class ActorPatient:
         return items
 
     async def respond(self, history: list[ChatMessage]) -> str:
-        async with self._lock:  # one turn at a time: the state is shared
-            students = [m.content for m in history if m.role == Role.STUDENT]
-            # Checks that arrive while this turn runs stay "just now" for the next one.
-            new_exams = [e for e in self.state.examinations if e.reacted_in is None]
-            appraisal = await self._appraise(history)
-            note: str | None = None
-            out: dict[str, Any] = {}
-            errs: list[str] = []
-            attempts = 0
-            for attempt in range(self.max_retries + 1):
-                attempts += 1
-                step = "actor_reply" if attempt == 0 else "actor_retry"
-                turn = await self._call(self.input_items(history, note), step)
-                if turn is None:  # nothing to correct: just ask again
-                    out, errs, note = {}, [NO_TURN], None
-                    continue
-                out = turn
-                errs = validate(out, self.case, self.state, students, self.forbidden)
-                if not errs:
-                    break
-                note = ("Your previous reply was discarded and not shown to the student:\n- "
-                        + "\n- ".join(errs) + "\nRedo this turn following the rules above.")
-            fallback = False
-            if errs:
-                if not out or leak_errors(out, self.forbidden):
-                    out, fallback = self._fallback(out), True
-                else:
-                    out = self._clean(out)
-                log.warning("turn %d: %s after %d attempts: %s", self.state.turn + 1,
-                            "fallback reply" if fallback else "kept a cleaned reply",
-                            attempts, "; ".join(errs))
-                self.state.warnings.append((self.state.turn + 1, errs))
-            apply(out, self.state)
-            for e in new_exams:
-                e.reacted_in = self.state.turn
-            self.turns.append(TurnRecord(
-                history[-1].content, out, attempts, errs, fallback,
-                appraisal={a.value: d for a, d in appraisal.items()},
-                feelings=emotion.scores(self.state.feelings),
-            ))
-            return out["utterance"].strip()
+        """One checked reply. Raises ``PatientTimeout`` if the turn takes longer than
+        ``turn_timeout`` (waiting for an earlier turn included) or a call times out; the
+        state is then unchanged."""
+        try:
+            async with asyncio.timeout(self.turn_timeout):
+                async with self._lock:  # one turn at a time: the state is shared
+                    saved = self._save()
+                    try:
+                        return await self._turn(history)
+                    except BaseException:
+                        self._restore(saved)
+                        raise
+        except (TimeoutError, APITimeoutError) as e:
+            log.warning("turn %d: timed out (%s); state left unchanged",
+                        self.state.turn + 1, type(e).__name__)
+            raise PatientTimeout("the patient took too long to reply") from e
+
+    def _save(self) -> tuple[Any, ...]:
+        """What a turn changes before its last step: the appraisal's results."""
+        s = self.state
+        return s.feelings, s.feelings_before, s.last_reason, len(s.warnings)
+
+    def _restore(self, saved: tuple[Any, ...]) -> None:
+        s = self.state
+        s.feelings, s.feelings_before, s.last_reason, n = saved
+        del s.warnings[n:]
+
+    async def _turn(self, history: list[ChatMessage]) -> str:
+        students = [m.content for m in history if m.role == Role.STUDENT]
+        # Checks that arrive while this turn runs stay "just now" for the next one.
+        new_exams = [e for e in self.state.examinations if e.reacted_in is None]
+        appraisal = await self._appraise(history)
+        note: str | None = None
+        out: dict[str, Any] = {}
+        errs: list[str] = []
+        attempts = 0
+        for attempt in range(self.max_retries + 1):
+            attempts += 1
+            step = "actor_reply" if attempt == 0 else "actor_retry"
+            turn = await self._call(self.input_items(history, note), step)
+            if turn is None:  # nothing to correct: just ask again
+                out, errs, note = {}, [NO_TURN], None
+                continue
+            out = turn
+            errs = validate(out, self.case, self.state, students, self.forbidden)
+            if not errs:
+                break
+            note = ("Your previous reply was discarded and not shown to the student:\n- "
+                    + "\n- ".join(errs) + "\nRedo this turn following the rules above.")
+        fallback = False
+        if errs:
+            if not out or leak_errors(out, self.forbidden):
+                out, fallback = self._fallback(out), True
+            else:
+                out = self._clean(out)
+            log.warning("turn %d: %s after %d attempts: %s", self.state.turn + 1,
+                        "fallback reply" if fallback else "kept a cleaned reply",
+                        attempts, "; ".join(errs))
+            self.state.warnings.append((self.state.turn + 1, errs))
+        apply(out, self.state)
+        for e in new_exams:
+            e.reacted_in = self.state.turn
+        self.turns.append(TurnRecord(
+            history[-1].content, out, attempts, errs, fallback,
+            appraisal={a.value: d for a, d in appraisal.items()},
+            feelings=emotion.scores(self.state.feelings),
+        ))
+        return out["utterance"].strip()
 
     async def _appraise(self, history: list[ChatMessage]) -> emotion.Appraisal:
         """Judge the student's latest message and move the feelings. The actor's retries
@@ -224,6 +268,7 @@ class ActorPatient:
             tool_choice=TOOL_CHOICE,
             parallel_tool_calls=False,
             prompt_cache_key=self.cache_key,
+            timeout=self.call_timeout,
             **extra,
         )
         self._record(step, response)
@@ -260,6 +305,21 @@ class ActorPatient:
             else self.state.stage,
             "utterance": " ".join(utterance.split()) or FALLBACK_UTTERANCE,
         }
+
+    # --- After the visit ----------------------------------------------------------------
+
+    def evidence(self) -> list[Evidence]:
+        """Every briefing fact, and whether (and in which turn) the student got it. Used
+        for the feedback; the plain wording is what the patient could have said."""
+        out = []
+        for f in self.case.facts:
+            got = self.state.revealed.get(f.id)
+            out.append(Evidence(
+                id=f.id, source="history", tier=f.tier, text=f.value,
+                disclosed=got is not None, how=got.how if got else None,
+                turn=got.turn if got else None,
+            ))
+        return out
 
     # --- Log --------------------------------------------------------------------------
 

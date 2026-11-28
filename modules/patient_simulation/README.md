@@ -85,4 +85,10 @@ Tokens are recorded per call under `actor_reply` and `actor_retry`.
 `ACTOR_REASONING_EFFORT` (e.g. `low`) trades depth for faster replies; keep it fixed
 for a session, since changing it breaks the prompt cache.
 
+Time limits: each actor call times out after 60 s (`ACTOR_CALL_TIMEOUT`), the whole
+turn after 150 s (`ACTOR_TURN_TIMEOUT`, waiting for an earlier turn included), the
+appraisal after 20 s (`APPRAISER_TIMEOUT`); the clients retry once. A timed-out turn
+raises `PatientTimeout` and leaves the state unchanged, so the message can simply be
+sent again. A failed or slow appraisal counts as no change and the reply goes ahead.
+
 Tests: `uv run --package patient-simulation pytest modules/patient_simulation`.

@@ -2,8 +2,18 @@
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 
-from shared import Case, ChatMessage, Notes, PatientIntake, PatientResponder, VitalCheck
+from shared import (
+    Assessment,
+    Case,
+    ChatMessage,
+    Feedback,
+    Notes,
+    PatientIntake,
+    PatientResponder,
+    VitalCheck,
+)
 
 
 @dataclass
@@ -18,6 +28,15 @@ class Session:
     vital_checks: list[VitalCheck] = field(default_factory=list)
     """Vitals the student checked, in order. Each new check is also passed to the
     responder (``note_vital_check``), without its result."""
+    assessment: Assessment | None = None
+    """The student's differential; submitting it ends the visit."""
+    ended_at: datetime | None = None
+    feedback: Feedback | None = None
+    """Names the diagnosis: only ever sent after the visit ended."""
+
+    @property
+    def ended(self) -> bool:
+        return self.ended_at is not None
 
 
 class SessionStore:

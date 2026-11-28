@@ -126,6 +126,24 @@ def test_failed_reply_is_a_clean_error_and_leaves_no_message(monkeypatch):
     assert http.get(f"/api/sessions/{sid}").json()["messages"] == []
 
 
+class SlowPatient(EchoPatient):
+    async def reply(self, history):
+        raise TimeoutError("the patient took too long to reply")  # like PatientTimeout
+        yield
+
+
+def test_timed_out_reply_is_a_504_and_leaves_no_message(monkeypatch):
+    monkeypatch.setattr(
+        main, "new_patient", lambda tokens: (LoadedCase(_case(), BRIEFING), SlowPatient())
+    )
+    http = TestClient(main.app)
+    sid = http.post("/api/sessions").json()["id"]
+    res = http.post(f"/api/sessions/{sid}/messages", json={"content": "Hi"})
+    assert res.status_code == 504
+    assert "send your message again" in res.json()["detail"]
+    assert http.get(f"/api/sessions/{sid}").json()["messages"] == []
+
+
 def test_unknown_vital_is_rejected(client):
     sid = client.post("/api/sessions").json()["id"]
     assert client.post(f"/api/sessions/{sid}/vitals/cholesterol").status_code == 422
@@ -204,3 +222,121 @@ def test_missing_setup_gives_a_clear_error(monkeypatch, error):
     res = TestClient(main.app).post("/api/sessions")
     assert res.status_code == 503
     assert res.json()["detail"] == str(error)
+
+
+# --- End of the visit: assessment and feedback ------------------------------------------
+
+
+class FakeReviewer:
+    """Records what it was asked to review and returns a fixed feedback."""
+
+    def __init__(self, fail=False):
+        self.fail, self.calls = fail, []
+
+    async def review(self, case, evidence, assessment):
+        self.calls.append((case, evidence, assessment))
+        if self.fail:
+            raise RuntimeError("model down")
+        from shared import Feedback, Review
+        return Feedback(diagnosis=case.reason_for_visit.name, true_diagnosis_rank=1,
+                        review=Review(hypotheses=[], worth_asking=[], summary="Good."),
+                        evidence=evidence)
+
+
+ASSESSMENT = {"differential": [
+    {"diagnosis": "Acute sinusitis", "findings_for": ["facial pain"],
+     "findings_against": ["no fever"]},
+    {"diagnosis": "Migraine", "findings_for": ["light hurts"]},
+]}
+
+
+@pytest.fixture
+def reviewer(monkeypatch):
+    fake = FakeReviewer()
+    monkeypatch.setattr(main, "new_reviewer", lambda tokens: fake)
+    return fake
+
+
+def test_assessment_ends_the_visit_and_returns_feedback(client, reviewer):
+    sid = client.post("/api/sessions").json()["id"]
+    client.post(f"/api/sessions/{sid}/vitals/temperature")
+    # no feedback (and no diagnosis) before the visit ends
+    assert client.get(f"/api/sessions/{sid}/feedback").status_code == 404
+
+    res = client.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    assert res.status_code == 200
+    assert res.json()["diagnosis"] == "Viral sinusitis"
+    assert client.get(f"/api/sessions/{sid}/feedback").json() == res.json()
+
+    session = client.get(f"/api/sessions/{sid}").json()
+    assert session["ended"] is True
+    assert session["assessment"]["differential"][1]["diagnosis"] == "Migraine"
+    # the visit is closed
+    assert client.post(f"/api/sessions/{sid}/messages",
+                       json={"content": "One more thing"}).status_code == 409
+    assert client.post(f"/api/sessions/{sid}/vitals/spo2").status_code == 409
+    assert client.put(f"/api/sessions/{sid}/notes", json={"content": "x"}).status_code == 409
+    assert client.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT).status_code == 409
+
+
+def test_reviewer_gets_vitals_as_evidence(client, reviewer):
+    sid = client.post("/api/sessions").json()["id"]
+    client.post(f"/api/sessions/{sid}/vitals/temperature")
+    client.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    _, evidence, assessment = reviewer.calls[0]
+    temp = next(e for e in evidence if e.id == "vital.temperature")
+    assert (temp.text, temp.disclosed, temp.how) == ("Body temperature: 38.4 Cel", True, "checked")
+    # heart rate was only measured at an old check-up: nothing to learn today
+    assert not any(e.id == "vital.heart_rate" for e in evidence)
+    assert assessment.differential[0].findings_against == ["no fever"]
+
+
+def test_unchecked_visit_day_vitals_are_undisclosed_evidence(client, reviewer):
+    sid = client.post("/api/sessions").json()["id"]
+    client.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    temp = next(e for e in reviewer.calls[0][1] if e.id == "vital.temperature")
+    assert temp.disclosed is False and temp.how is None
+
+
+@pytest.mark.parametrize("bad", [
+    {"differential": []},
+    {"differential": [{"diagnosis": f"d{i}"} for i in range(4)]},
+    {"differential": [{"diagnosis": "  "}]},
+])
+def test_invalid_assessment_is_rejected_and_the_visit_stays_open(client, reviewer, bad):
+    sid = client.post("/api/sessions").json()["id"]
+    assert client.post(f"/api/sessions/{sid}/assessment", json=bad).status_code == 422
+    assert client.get(f"/api/sessions/{sid}").json()["ended"] is False
+
+
+def test_failed_review_can_be_retried(client, monkeypatch):
+    failing, working = FakeReviewer(fail=True), FakeReviewer()
+    monkeypatch.setattr(main, "new_reviewer", lambda tokens: failing)
+    sid = client.post("/api/sessions").json()["id"]
+    res = client.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    assert res.status_code == 502
+    assert client.get(f"/api/sessions/{sid}").json()["ended"] is True
+    monkeypatch.setattr(main, "new_reviewer", lambda tokens: working)
+    assert client.post(f"/api/sessions/{sid}/feedback").json()["diagnosis"] == "Viral sinusitis"
+
+
+def test_timed_out_review_is_a_504_and_can_be_retried(client, monkeypatch):
+    class SlowReviewer(FakeReviewer):
+        async def review(self, case, evidence, assessment):
+            raise TimeoutError("the review took too long")
+
+    monkeypatch.setattr(main, "new_reviewer", lambda tokens: SlowReviewer())
+    sid = client.post("/api/sessions").json()["id"]
+    res = client.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    assert res.status_code == 504
+    monkeypatch.setattr(main, "new_reviewer", lambda tokens: FakeReviewer())
+    assert client.post(f"/api/sessions/{sid}/feedback").status_code == 200
+
+
+def test_review_needs_an_api_key(client, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    sid = client.post("/api/sessions").json()["id"]
+    res = client.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    assert res.status_code == 503
+    assert "OPENAI_API_KEY" in res.json()["detail"]
+    assert client.get(f"/api/sessions/{sid}").json()["ended"] is False  # can submit later

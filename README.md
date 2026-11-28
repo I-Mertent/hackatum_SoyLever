@@ -76,3 +76,22 @@ uv run backend          # or: uv run chat-patient
 ```
 
 More details: [`modules/patient_simulation/README.md`](modules/patient_simulation/README.md).
+
+## Ending the visit: assessment and feedback
+
+The student ends the visit with an assessment: up to three diagnoses, most likely
+first, each with findings for and against. Submitting it closes the chat, vitals and
+notes, and a reviewer LLM checks it against the true diagnosis and the evidence the
+student could gather (`REVIEW_MODEL`, or `OPENAI_MODEL`). There is no UI for it yet; to
+try it against a running backend:
+
+```bash
+curl -s -X POST localhost:8000/api/sessions/<id>/assessment \
+  -H 'Content-Type: application/json' -d '{"differential": [
+    {"diagnosis": "Acute sinusitis",
+     "findings_for": ["pain over the cheeks", "worse when bending forward"],
+     "findings_against": ["no fever"]},
+    {"diagnosis": "Tension headache", "findings_for": ["headache"]}]}'
+```
+
+More details: [`modules/feedback/README.md`](modules/feedback/README.md).

@@ -34,12 +34,14 @@ pyproject.toml            # uv workspace root (virtual, no package of its own)
 backend/                  # FastAPI app: package `backend`, src/backend/
   main.py                 #   API routes (/api/...), entry point `uv run backend`
   cases.py                #   new session: random case + briefing -> ActorPatient, intake
+  review.py               #   end of visit: evidence list + reviewer
   sessions.py             #   in-memory session store (lost on restart)
 modules/
   shared/                 # package `shared`: Pydantic models, PatientResponder protocol,
                           #   TokenCounter, spoiler guard (leaks.py)
   case_generation/        # part 1: Synthea bundle -> ground-truth Case
   patient_simulation/     # part 2: Case -> actor briefing (briefing/) -> actor LLM (actor/)
+  feedback/               # after the visit: review of the student's assessment (LLM)
 data/                     # generated, git-ignored: synthea/, cases/, briefings/
                           #   (paths in modules/shared/src/shared/paths.py)
 frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
@@ -78,7 +80,8 @@ student's notes (right).
 - The intake tile shows only what a doctor would know at the start (`PatientIntake`:
   name, age, sex, occupation, and the briefing's opening statement as reason for
   visit). No history, medications or allergies: the student asks for them.
-  **Never send the diagnosis or hidden findings to the frontend.**
+  **Never send the diagnosis or hidden findings to the frontend before the visit
+  has ended** (only `Feedback`, after the assessment, contains them).
 - Vitals start hidden. Clicking one calls `POST /api/sessions/{id}/vitals/{kind}`,
   which returns the value measured on the visit day, or "not measured" (older
   check-up values do not count). Checks are stored in `Session.vital_checks` and
@@ -91,6 +94,14 @@ student's notes (right).
   `OPENAI_API_KEY` and `OPENAI_MODEL` (or `ACTOR_MODEL`), new sessions fail with a 503
   that the page shows. The actor's token usage is printed when the server stops.
 - Notes autosave via `PUT /api/sessions/{id}/notes`.
+- The visit ends with `POST /api/sessions/{id}/assessment` (`shared.Assessment`: up to
+  three diagnoses, most likely first, each with findings for and against). That
+  closes chat, vitals and notes (409 afterwards) and returns `shared.Feedback` from
+  `feedback.Reviewer`: one LLM call that sees the true diagnosis, the evidence list
+  (briefing facts from `ActorPatient.evidence()` plus visit-day vitals, each marked
+  disclosed or not) and the assessment, but not the conversation. Its claims are
+  checked against the evidence list in code. `GET .../feedback` returns it again;
+  `POST .../feedback` retries a failed review. No UI for this yet.
 - The UI is in English. **Visual polish matters a lot to the judges**, so keep the clean
   slate/teal look consistent.
 
@@ -107,11 +118,18 @@ student's notes (right).
   message pushed each axis; the character's dispositions (`Character.tension` …
   `dominance`) set start values and asymmetric gains. No drift. The actor only sees
   labels ("guarded"), never numbers. The backend prints a `[feelings]` line per turn.
+- The feedback module reviews the end-of-visit assessment (no UI yet).
 - **Never let the diagnosis reach the actor**: anything written for it goes through
   `shared.leaks` / `patient_simulation.briefing.Guard`.
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
+- Live LLM calls have explicit time limits (`shared/limits.py`; the SDK default would
+  wait 10 minutes and retry twice): actor call 60 s, whole turn 150 s, appraisal 20 s,
+  review 120 s, one SDK retry. Override with `ACTOR_CALL_TIMEOUT`,
+  `ACTOR_TURN_TIMEOUT`, `APPRAISER_TIMEOUT`, `REVIEW_TIMEOUT` (seconds). A timed-out
+  turn changes no state and returns 504 ("send your message again"); a failed or slow
+  appraisal counts as no change and the patient still replies.
 - LLM provider: OpenAI (Responses API). The actor uses `ACTOR_MODEL` or
-  `OPENAI_MODEL` (e.g. `gpt-6.2-sol`).
+  `OPENAI_MODEL` (e.g. `gpt-6.2-sol`), the reviewer `REVIEW_MODEL` or `OPENAI_MODEL`.
 - Planned changes:
   - The models in `shared` are placeholders. Cases will be imported from a medical
     database that follows a standard medical record format; ask which one before

@@ -1,11 +1,12 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 
 [manifest]
 members = [
     "backend",
     "case-generation",
+    "feedback",
     "patient-simulation",
     "shared",
 ]
@@ -47,6 +48,7 @@ version = "0.1.0"
 source = { editable = "backend" }
 dependencies = [
     { name = "fastapi" },
+    { name = "feedback" },
     { name = "patient-simulation" },
     { name = "shared" },
     { name = "uvicorn", extra = ["standard"] },
@@ -61,6 +63,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "feedback", editable = "modules/feedback" },
     { name = "patient-simulation", editable = "modules/patient_simulation" },
     { name = "shared", editable = "modules/shared" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
@@ -139,6 +142,29 @@ sdist = { url = "https://files.pythonhosted.org/packages/27/f9/e7820ef181026fea1
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b", size = 159475, upload-time = "2026-11-18T19:15:35.345Z" },
 ]
+
+[[package]]
+name = "feedback"
+version = "0.1.0"
+source = { editable = "modules/feedback" }
+dependencies = [
+    { name = "openai" },
+    { name = "shared" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "openai", specifier = ">=3.60.0" },
+    { name = "shared", editable = "modules/shared" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9.2.0" }]
 
 [[package]]
 name = "h11"

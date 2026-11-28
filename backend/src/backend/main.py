@@ -12,8 +12,19 @@ from pydantic import BaseModel
 from uvicorn.logging import DefaultFormatter
 
 from backend.cases import ActorNotConfigured, NoCases, check_vital, intake, new_patient
+from backend.review import ReviewNotConfigured, evidence, new_reviewer
 from backend.sessions import Session, SessionStore
-from shared import ChatMessage, Notes, PatientIntake, Role, TokenCounter, VitalCheck, VitalKind
+from shared import (
+    Assessment,
+    ChatMessage,
+    Feedback,
+    Notes,
+    PatientIntake,
+    Role,
+    TokenCounter,
+    VitalCheck,
+    VitalKind,
+)
 
 log = logging.getLogger(__name__)
 
@@ -33,8 +44,8 @@ def _setup_logging() -> None:
 _setup_logging()
 
 tokens = TokenCounter(live=True)
-"""Token usage of every actor LLM call in this server run (see CLAUDE.md). Each call
-logs a line; the full table is logged when the server stops."""
+"""Token usage of every LLM call (actor, appraisal and reviewer) in this server run
+(see CLAUDE.md). Each call logs a line; the full table is logged when the server stops."""
 
 
 @asynccontextmanager
@@ -53,6 +64,8 @@ class SessionOut(BaseModel):
     messages: list[ChatMessage]
     notes: Notes
     vital_checks: list[VitalCheck]
+    ended: bool
+    assessment: Assessment | None
 
 
 class MessageIn(BaseModel):
@@ -70,6 +83,8 @@ def _out(session: Session) -> SessionOut:
         messages=session.messages,
         notes=session.notes,
         vital_checks=session.vital_checks,
+        ended=session.ended,
+        assessment=session.assessment,
     )
 
 
@@ -77,6 +92,14 @@ def _get(session_id: str) -> Session:
     session = store.get(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")
+    return session
+
+
+def _open(session_id: str) -> Session:
+    """A session that still accepts messages, vitals and notes."""
+    session = _get(session_id)
+    if session.ended:
+        raise HTTPException(status_code=409, detail="The visit has ended")
     return session
 
 
@@ -97,7 +120,7 @@ def get_session(session_id: str) -> SessionOut:
 @app.post("/api/sessions/{session_id}/messages")
 async def send_message(session_id: str, body: MessageIn) -> StreamingResponse:
     """Store the student's message and stream the patient's reply as plain text."""
-    session = _get(session_id)
+    session = _open(session_id)
     content = body.content.strip()
     if not content:
         raise HTTPException(status_code=422, detail="Message is empty")
@@ -110,6 +133,13 @@ async def send_message(session_id: str, body: MessageIn) -> StreamingResponse:
     chunks = aiter(session.responder.reply(session.messages))
     try:
         first = await anext(chunks, "")
+    except TimeoutError as e:  # e.g. PatientTimeout: nothing of the turn was recorded
+        log.warning("session %s: the patient took too long to reply", session_id)
+        session.messages.remove(student)
+        raise HTTPException(
+            status_code=504,
+            detail="The patient took too long to respond. Please send your message again.",
+        ) from e
     except Exception as e:
         log.exception("session %s: the patient could not reply", session_id)
         session.messages.remove(student)  # keep the history a clean back-and-forth
@@ -135,7 +165,7 @@ async def send_message(session_id: str, body: MessageIn) -> StreamingResponse:
 @app.post("/api/sessions/{session_id}/vitals/{kind}")
 def check_vital_sign(session_id: str, kind: VitalKind) -> VitalCheck:
     """Reveal one vital. Checking it again returns the first result."""
-    session = _get(session_id)
+    session = _open(session_id)
     done = next((c for c in session.vital_checks if c.kind == kind), None)
     if done is not None:
         return done
@@ -147,9 +177,61 @@ def check_vital_sign(session_id: str, kind: VitalKind) -> VitalCheck:
 
 @app.put("/api/sessions/{session_id}/notes")
 def save_notes(session_id: str, body: NotesIn) -> Notes:
-    session = _get(session_id)
+    session = _open(session_id)
     session.notes = Notes(content=body.content, updated_at=datetime.now(UTC))
     return session.notes
+
+
+def _reviewer():
+    try:
+        return new_reviewer(tokens)
+    except ReviewNotConfigured as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+
+
+async def _review(session: Session, reviewer) -> Feedback:
+    try:
+        session.feedback = await reviewer.review(session.case, evidence(session),
+                                                 session.assessment)
+    except TimeoutError as e:
+        log.warning("session %s: the review took too long", session.id)
+        raise HTTPException(
+            status_code=504, detail="The review took too long. Try again: POST /feedback."
+        ) from e
+    except Exception as e:  # noqa: BLE001 - the student can retry via POST /feedback
+        log.exception("session %s: the review failed", session.id)
+        raise HTTPException(
+            status_code=502, detail="The review failed. Try again: POST /feedback."
+        ) from e
+    return session.feedback
+
+
+@app.post("/api/sessions/{session_id}/assessment")
+async def submit_assessment(session_id: str, body: Assessment) -> Feedback:
+    """End the visit with the student's differential and return the feedback. The
+    chat, vitals and notes are closed from here on; the feedback names the diagnosis."""
+    session = _open(session_id)
+    reviewer = _reviewer()  # before ending the visit: without a reviewer it stays open
+    session.assessment = body
+    session.ended_at = datetime.now(UTC)
+    return await _review(session, reviewer)
+
+
+@app.post("/api/sessions/{session_id}/feedback")
+async def retry_feedback(session_id: str) -> Feedback:
+    """Run the review again (e.g. after it failed)."""
+    session = _get(session_id)
+    if session.assessment is None:
+        raise HTTPException(status_code=409, detail="No assessment submitted yet")
+    return await _review(session, _reviewer())
+
+
+@app.get("/api/sessions/{session_id}/feedback")
+def get_feedback(session_id: str) -> Feedback:
+    session = _get(session_id)
+    if session.feedback is None:
+        raise HTTPException(status_code=404, detail="No feedback yet")
+    return session.feedback
 
 
 def run() -> None:

@@ -15,12 +15,17 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
+from openai import APIError
 from shared import ChatMessage, Role, TokenCounter, find_leaks
+from shared.limits import seconds
 
 from patient_simulation.actor.compile import CompiledCase
 from patient_simulation.actor.emotion import POLES, Appraisal, Axis
 
 TOOL_NAME = "appraise_turn"
+APPRAISE_TIMEOUT = 20.0
+"""Seconds per appraisal call (``APPRAISER_TIMEOUT``). Feelings are optional: a failed or
+slow appraisal counts as no change, and the patient still replies."""
 
 DIRECTIONS: dict[Axis, tuple[str, str]] = {
     Axis.TENSION: ("calmer", "more_anxious"),
@@ -131,6 +136,7 @@ class Appraiser:
         self.tokens = tokens
         self.forbidden = list(forbidden_terms)
         self.reasoning_effort = reasoning_effort
+        self.timeout = seconds("APPRAISER_TIMEOUT", APPRAISE_TIMEOUT)
 
     def input_items(self, history: list[ChatMessage], feelings: str) -> list[dict]:
         *earlier, latest = history
@@ -144,16 +150,21 @@ class Appraiser:
     async def judge(self, history: list[ChatMessage], feelings: str,
                     cache_key: str | None = None) -> Judgement:
         """``feelings``: the current labels (``emotion.describe``). Never raises on a bad
-        reply: that turn counts as no change, with a warning."""
+        reply, an API error or a timeout: that turn counts as no change, with a warning."""
         extra: dict[str, Any] = {}
         if self.reasoning_effort:
             extra["reasoning"] = {"effort": self.reasoning_effort}
         if cache_key:
             extra["prompt_cache_key"] = cache_key
-        response = await self.client.responses.create(
-            model=self.model, input=self.input_items(history, feelings), tools=[TOOL],
-            tool_choice=TOOL_CHOICE, parallel_tool_calls=False, **extra,
-        )
+        try:
+            response = await self.client.responses.create(
+                model=self.model, input=self.input_items(history, feelings), tools=[TOOL],
+                tool_choice=TOOL_CHOICE, parallel_tool_calls=False, timeout=self.timeout,
+                **extra,
+            )
+        except (APIError, TimeoutError) as e:  # includes the SDK's APITimeoutError
+            return Judgement({axis: 0 for axis in Axis}, None,
+                             f"appraisal failed ({type(e).__name__}), counted as no change")
         record_usage(self.tokens, "appraise", response)
         try:
             call = next(item for item in response.output
