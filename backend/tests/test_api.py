@@ -340,3 +340,56 @@ def test_review_needs_an_api_key(client, monkeypatch):
     assert res.status_code == 503
     assert "OPENAI_API_KEY" in res.json()["detail"]
     assert client.get(f"/api/sessions/{sid}").json()["ended"] is False  # can submit later
+
+
+class PatientWithEvidence(EchoPatient):
+    """A responder that reports the briefing facts, like ActorPatient.evidence()."""
+
+    def evidence(self):
+        from shared import Evidence
+
+        def fact(fid, tier, text, **got):
+            return Evidence(id=fid, source="history", tier=tier, text=text,
+                            disclosed=bool(got), **got)
+
+        return [
+            fact("A1", "A", "sinus pain"),                                  # never said
+            fact("A2", "A", "pain from bright lights", how="opening", turn=1),
+            fact("C1", "C", "cough"),
+            fact("sh.sex_assigned_at_birth", "C", "female"),
+            fact("sh.occupation", "C", "librarian"),
+        ]
+
+
+def test_what_the_intake_shows_counts_as_known(monkeypatch, reviewer):
+    monkeypatch.setattr(main, "new_patient", lambda tokens: (
+        LoadedCase(_case(), BRIEFING), PatientWithEvidence()))
+    http = TestClient(main.app)
+    sid = http.post("/api/sessions").json()["id"]
+    http.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    ev = {e.id: e for e in reviewer.calls[0][1]}
+    # the intake tile's own fields (this case shows no occupation)
+    assert (ev["intake.age"].text, ev["intake.age"].disclosed) == ("Age: 58", True)
+    assert ev["intake.sex"].text == "Sex: female"
+    assert "intake.occupation" not in ev
+    # the opening complaint is on the tile as the reason for visit
+    assert (ev["A1"].disclosed, ev["A1"].how, ev["A1"].turn) == (True, "intake", None)
+    assert (ev["A2"].how, ev["A2"].turn) == ("opening", 1)  # said in the chat: kept as is
+    # briefing facts the tile repeats; occupation only if the tile shows one
+    assert (ev["sh.sex_assigned_at_birth"].disclosed, ev["sh.sex_assigned_at_birth"].how) == (
+        True, "intake")
+    assert ev["sh.occupation"].disclosed is False
+    assert ev["C1"].disclosed is False
+
+
+def test_intake_occupation_is_known_when_shown(monkeypatch, reviewer):
+    case = _case()
+    case.profile.occupation = "librarian"
+    monkeypatch.setattr(main, "new_patient", lambda tokens: (
+        LoadedCase(case, BRIEFING), PatientWithEvidence()))
+    http = TestClient(main.app)
+    sid = http.post("/api/sessions").json()["id"]
+    http.post(f"/api/sessions/{sid}/assessment", json=ASSESSMENT)
+    ev = {e.id: e for e in reviewer.calls[0][1]}
+    assert ev["intake.occupation"].text == "Occupation: librarian"
+    assert (ev["sh.occupation"].disclosed, ev["sh.occupation"].how) == (True, "intake")

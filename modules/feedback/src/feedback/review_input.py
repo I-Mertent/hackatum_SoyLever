@@ -10,11 +10,13 @@ HOW = {
     "asked_directly": "asked directly",
     "checked": "checked",
     "improvised": "made up by the patient",
+    "intake": "shown on the intake form",
 }
 
 
 def _evidence_line(e: Evidence) -> str:
-    kind = {"vital": "vital", "said": "said in the conversation, not in the case"}.get(
+    kind = {"vital": "vital", "said": "said in the conversation, not in the case",
+            "intake": "intake form"}.get(
         e.source, f"history, tier {e.tier}" if e.tier else "history")
     if e.disclosed:
         when = f"turn {e.turn}, " if e.turn else ""
