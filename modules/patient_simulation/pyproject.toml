@@ -17,8 +17,3 @@ build-backend = "uv_build"
 
 [tool.uv.sources]
 shared = { workspace = true }
-
-[dependency-groups]
-dev = [
-    "pytest>=9.2.0",
-]
