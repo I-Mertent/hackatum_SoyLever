@@ -1,0 +1,29 @@
+[project]
+name = "case-generation"
+version = "0.1.0"
+description = "Part 1: patient case creation (Synthea-based)"
+readme = "README.md"
+authors = [
+    { name = "siman", email = "imanuel.seidl@tum.de" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "openai>=3.60.0",
+    "shared",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+shared = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[project.scripts]
+synthea-download = "case_generation.synthea:main"
+generate-cases = "case_generation.pipeline:main"

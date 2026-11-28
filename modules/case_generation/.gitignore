@@ -1,0 +1,2 @@
+# Synthea jar (downloaded by `uv run synthea-download`) and its generated records
+synthea/

@@ -1,0 +1,83 @@
+{
+  "patient_case_name": "",
+  "short_title": "",
+  "presentation": {
+    "affect": "",
+    "body_language": "",
+    "facial_expression": "",
+    "eye_contact": "",
+    "speech": "",
+    "changes_as_case_progresses": ""
+  },
+  "disclosure": {
+    "A_opening_statement": "",
+    "B_offered_spontaneously": "",
+    "C_elicited_when_topic_raised": "",
+    "D_hidden_until_asked_directly": ""
+  },
+  "history_of_present_illness": {
+    "quality_character": "",
+    "onset": "",
+    "duration_frequency": "",
+    "location": "",
+    "radiation": "",
+    "intensity": "",
+    "treatment_tried_and_results": "",
+    "aggravating_factors": "",
+    "alleviating_factors": "",
+    "precipitating_factors": "",
+    "associated_symptoms": "",
+    "significance_to_patient": ""
+  },
+  "review_of_systems": "",
+  "past_medical_history": {
+    "illnesses_injuries": "",
+    "hospitalizations": "",
+    "surgical_history": "",
+    "screening_preventive_and_vaccinations": "",
+    "medications": [
+      { "name": "", "strength": "", "form": "", "route": "", "frequency": "", "duration": "", "reason": "" }
+    ],
+    "allergies": "",
+    "gynecologic_history": ""
+  },
+  "family_history": {
+    "members": "",
+    "if_asked_about_unlisted_family": "",
+    "management_of_family_conditions": ""
+  },
+  "social_history": {
+    "drug_use": "",
+    "tobacco_use": "",
+    "alcohol_use": "",
+    "home_type": "",
+    "home_location": "",
+    "lives_with": "",
+    "family_and_friends": "",
+    "financial": "",
+    "health_care_access_and_insurance": "",
+    "religious_or_community_groups": "",
+    "education": "",
+    "occupation": "",
+    "health_literacy": "",
+    "relationship_status": "",
+    "sexual_partners_current_and_lifetime": "",
+    "safety_in_relationship": "",
+    "sexual_orientation": "",
+    "pronouns": "",
+    "gender_identity": "",
+    "sex_assigned_at_birth": "",
+    "hobbies_and_interests": "",
+    "recent_travel": "",
+    "diet": "",
+    "exercise": "",
+    "sleep": "",
+    "stressors": ""
+  },
+  "physical_exam_findings": "",
+  "prompts": {
+    "must_ask_or_say": "",
+    "will_ask_if_given_opportunity": "",
+    "expects_by_end_of_visit": ""
+  }
+}

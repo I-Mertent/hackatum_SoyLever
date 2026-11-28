@@ -31,33 +31,64 @@ purpose, because they add many failure points in non-verbal communication.
 
 ```
 pyproject.toml            # uv workspace root (virtual, no package of its own)
+backend/                  # FastAPI app: package `backend`, src/backend/
+  main.py                 #   API routes (/api/...), entry point `uv run backend`
+  sessions.py             #   in-memory session store (lost on restart)
+  mock_patient.py         #   placeholder intake + canned streaming replies
 modules/
-  shared/                 # package `shared`: Pydantic models + PatientResponder protocol
-  # case_generation/      # part 1, not created yet
-  # patient_simulation/   # part 2, not created yet
+  shared/                 # package `shared`: Pydantic models, PatientResponder protocol,
+                          #   TokenCounter, spoiler guard (leaks.py)
+  case_generation/        # part 1: Synthea bundle -> ground-truth Case
+  patient_simulation/     # part 2: Case -> actor briefing (briefing/); actor LLM next
+data/                     # generated, git-ignored: synthea/, cases/, briefings/
+                          #   (paths in modules/shared/src/shared/paths.py)
+frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
+  src/api.ts              #   API client + TS types (mirror shared/models.py by hand)
+  src/components/         #   Tile, PatientTile, ChatTile, NotesTile
 ```
 
 New Python modules go in `modules/<name>/` (picked up by the `modules/*` workspace
 glob). Create them with `uv init --lib modules/<name>` and depend on `shared` for the
-data models. A first version of the website (FastAPI `backend/` + React `frontend/`)
-lives on branch `feature/website` and is not merged yet.
+data models.
 
-## Tooling
+## Tooling and commands
 
-- Python: **always use uv** (`uv sync --all-packages`, `uv add --package <pkg> ...`,
-  `uv run ...`). Python 3.13.
+- Python: **always use uv** (`uv add --package <pkg> ...`, `uv run ...`). Python 3.13.
+- Backend: `uv sync --all-packages && uv run backend` serves on :8000 with reload.
+- Frontend: `cd frontend && npm run dev` serves on :5173 and proxies `/api` to :8000.
+  Run `npm run build` to type-check and build.
 
-## Shared contracts
+## LLM calls: always count tokens
 
-- `shared.PatientIntake` is what the student sees at the start of the visit.
-  **Never expose the diagnosis or hidden findings to the student.**
-- `shared.PatientResponder` is the interface the patient simulation implements:
-  `reply(history)` returns an async iterator of text chunks, so replies can stream.
-- The student-facing UI is in English. **Visual polish matters a lot to the judges.**
+- **Every LLM call must record its token usage** in a `shared.TokenCounter`
+  (`modules/shared/src/shared/usage.py`), under a step name that says what the call
+  is for (e.g. `fill_profile`). Record input, cached input, output and reasoning
+  tokens from the provider's usage field.
+- Every command or run that makes LLM calls prints `counter.summary()` at the end.
+- Example: `OpenAICaseLLM._ask` in `modules/case_generation/src/case_generation/llm.py`.
+- Test that usage is recorded with a fake client (no network, no API key), as in
+  `modules/case_generation/tests/test_pipeline.py`.
+
+## Website (part 3)
+
+The page has three tiles: patient intake info (left), the chat (centre) and the
+student's notes (right).
+- The intake tile shows only what a doctor would know at the start (`PatientIntake`).
+  **Never send the diagnosis or hidden findings to the frontend.**
+- Chat: `POST /api/sessions/{id}/messages` streams the patient reply as chunked plain
+  text. The backend calls `session.responder.reply(history)`. Any object that matches
+  `shared.PatientResponder` (an async iterator of text chunks) can replace `MockPatient`.
+- Notes autosave via `PUT /api/sessions/{id}/notes`.
+- The UI is in English. **Visual polish matters a lot to the judges**, so keep the clean
+  slate/teal look consistent.
 
 ## Status
 
-- Planning and early prototyping. Parts 1 and 2 are not started.
+- The website runs end to end against a mock patient.
+- Part 1 (case_generation) works. Part 2 has the briefing step (Case -> filled
+  `patient_case.json` via glossary, recall and tables). The actor LLM is not built yet.
+- **Never let the diagnosis reach the actor**: anything written for it goes through
+  `shared.leaks` / `patient_simulation.briefing.Guard`.
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
 - No LLM provider has been chosen yet. Ask before assuming one.
 - Planned changes:
@@ -65,4 +96,4 @@ lives on branch `feature/website` and is not merged yet.
     database that follows a standard medical record format; ask which one before
     remodelling.
   - Vitals will not be shown for free. The student will have to use commands to check
-    them.
+    them, so the intake tile will shrink.
