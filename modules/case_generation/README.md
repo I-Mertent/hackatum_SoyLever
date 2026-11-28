@@ -14,14 +14,50 @@ Requires Java 17+.
 uv run synthea-download          # fetches the pinned jar (see SYNTHEA_VERSION in synthea.py)
 ```
 
-## Generating patients
+## Generating cases
 
 ```sh
-cd modules/case_generation/synthea
-java -jar synthea-v4.0.0.jar -p 10      # 10 living patients, Massachusetts by default
+export OPENAI_API_KEY=...        # needed for the two LLM steps
+export OPENAI_MODEL=...          # no default, pick the model you have access to
+
+uv run generate-cases --patients 10 --seed 1
 ```
 
-Records are written as FHIR R4 JSON bundles to `synthea/output/fhir/`.
+This runs Synthea (with its symptom export on) into `synthea/output/`, then writes one
+ground-truth case per JSON file to `synthea/cases/`. Both folders are git-ignored and
+rebuilt on every run. 10 patients give roughly 35 cases.
+
+| Option | |
+|---|---|
+| `--skip-synthea` | reuse the existing `synthea/output/` |
+| `--no-llm` | offline stand-in for the LLM steps (occupation "unknown", the two most severe symptoms lead); no key needed |
+| `--limit N` | stop after N cases |
+
+The case model is `shared.Case` (`modules/shared/src/shared/case.py`). It is the full
+truth, diagnosis included: **never send it to the frontend as is.**
+
+### How a case is built
+
+1. **Pick the visit ("today")**: a symptom/problem visit whose illness has symptoms in
+   Synthea's export. Only the first visit per illness; follow-ups are skipped.
+2. **Cut off the future**: everything after the visit is dropped. End dates on or after
+   the visit, and treatment started on the visit day, are not known yet.
+3. **Organise** into active illnesses, history (past conditions, medications,
+   procedures, vaccinations, allergies, care plans) and findings (social findings,
+   questionnaire answers, latest vitals and labs). Social findings are an explicit
+   list in `organize.py` (`SOCIAL_FINDINGS`).
+4. **Active illnesses**: started on or before the visit and not yet resolved.
+5. **Symptoms**: the ones Synthea simulated for this illness episode (severity 0-100),
+   matched by patient, illness name and age, because the CSV has no dates.
+6. **Character**: random traits (`character.py`), with a few findings shifting the odds
+   (e.g. a high anxiety score makes "anxious" more likely). Seeded per case.
+7. **LLM: occupation and lifestyle**, consistent with the social findings.
+8. **LLM: main symptoms**: which symptoms the patient leads with, given character and
+   profile. Only names from the symptom list are accepted.
+
+Steps 1-6 are deterministic. Tests: `uv run --package case-generation pytest modules/case_generation`.
+
+## Synthea output
 
 Each patient file is a FHIR `Bundle` holding the patient's whole simulated life history
 (conditions, encounters, observations, medications, ...). The
