@@ -1,6 +1,6 @@
 import { ArrowUp, MessagesSquare, Stethoscope } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { sendMessage, type ChatMessage, type PatientIntake } from '../api'
+import { ApiError, sendMessage, type ChatMessage, type PatientIntake } from '../api'
 import { Tile } from './Tile'
 
 function TypingDots() {
@@ -17,7 +17,7 @@ function TypingDots() {
   )
 }
 
-function Bubble({ message, patientInitial }: { message: ChatMessage; patientInitial: string }) {
+export function Bubble({ message, patientInitial }: { message: ChatMessage; patientInitial: string }) {
   const isStudent = message.role === 'student'
   return (
     <div className={`flex items-end gap-2.5 ${isStudent ? 'flex-row-reverse' : ''}`}>
@@ -88,8 +88,8 @@ export function ChatTile({
           return [...m.slice(0, -1), { ...last, content: last.content + chunk }]
         }),
       )
-    } catch {
-      setError('The patient could not respond. Please try again.')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'The patient could not respond. Please try again.')
       setMessages((m) => (m[m.length - 1]?.content ? m : m.slice(0, -1)))
     } finally {
       setBusy(false)

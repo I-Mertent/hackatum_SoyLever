@@ -30,12 +30,13 @@ const VITALS: { kind: VitalKind; icon: LucideIcon; label: string; unit: string }
   { kind: 'spo2', icon: Droplet, label: 'SpO₂', unit: '%' },
 ]
 
-function Vital({ icon: Icon, label, unit, check, loading, onMeasure }: {
+function Vital({ icon: Icon, label, unit, check, loading, locked, onMeasure }: {
   icon: LucideIcon
   label: string
   unit: string
   check: VitalCheck | undefined
   loading: boolean
+  locked: boolean
   onMeasure: () => void
 }) {
   const heading = (
@@ -57,6 +58,15 @@ function Vital({ icon: Icon, label, unit, check, loading, onMeasure }: {
         ) : (
           <div className="mt-1.5 text-sm text-slate-400">Not measured</div>
         )}
+      </div>
+    )
+  }
+
+  if (locked) {
+    return (
+      <div className="rounded-xl bg-white px-3 py-2.5 outline-1 -outline-offset-1 outline-slate-200 outline-dashed">
+        {heading}
+        <div className="mt-1.5 text-sm text-slate-400">Not checked</div>
       </div>
     )
   }
@@ -89,10 +99,12 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   )
 }
 
-export function PatientTile({ sessionId, intake, initialChecks }: {
+export function PatientTile({ sessionId, intake, initialChecks, locked = false }: {
   sessionId: string
   intake: PatientIntake
   initialChecks: VitalCheck[]
+  /** The visit has ended: no more measurements. */
+  locked?: boolean
 }) {
   const [checks, setChecks] = useState<VitalCheck[]>(initialChecks)
   const [pending, setPending] = useState<VitalKind[]>([])
@@ -142,6 +154,7 @@ export function PatientTile({ sessionId, intake, initialChecks }: {
                 unit={v.unit}
                 check={checks.find((c) => c.kind === v.kind)}
                 loading={pending.includes(v.kind)}
+                locked={locked}
                 onMeasure={() => void measure(v.kind)}
               />
             ))}

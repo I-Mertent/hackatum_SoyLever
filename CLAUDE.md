@@ -46,7 +46,8 @@ data/                     # generated, git-ignored: synthea/, cases/, briefings/
                           #   (paths in modules/shared/src/shared/paths.py)
 frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
   src/api.ts              #   API client + TS types (mirror shared/models.py by hand)
-  src/components/         #   Tile, PatientTile, ChatTile, NotesTile
+  src/components/         #   Tile, PatientTile, ChatTile, NotesTile,
+                          #   AssessmentTile, FeedbackTile
 ```
 
 New Python modules go in `modules/<name>/` (picked up by the `modules/*` workspace
@@ -101,7 +102,13 @@ student's notes (right).
   (briefing facts from `ActorPatient.evidence()` plus visit-day vitals, each marked
   disclosed or not) and the assessment, but not the conversation. Its claims are
   checked against the evidence list in code. `GET .../feedback` returns it again;
-  `POST .../feedback` retries a failed review. No UI for this yet.
+  `POST .../feedback` retries a failed review.
+- UI for the end of the visit: "End visit" in the header swaps the chat tile for the
+  assessment form (`AssessmentTile`; "Back to consultation" keeps the chat). The notes
+  stay open beside it, because the student writes the assessment from them. Submitting
+  replaces the centre tile with `FeedbackTile` (true diagnosis, check of every finding,
+  missed evidence, worth asking, plus a Conversation tab with the transcript); vitals
+  and notes become read-only. A failed review (502/504) shows "Review again".
 - The UI is in English. **Visual polish matters a lot to the judges**, so keep the clean
   slate/teal look consistent.
 
@@ -118,7 +125,7 @@ student's notes (right).
   message pushed each axis; the character's dispositions (`Character.tension` …
   `dominance`) set start values and asymmetric gains. No drift. The actor only sees
   labels ("guarded"), never numbers. The backend prints a `[feelings]` line per turn.
-- The feedback module reviews the end-of-visit assessment (no UI yet).
+- The feedback module reviews the end-of-visit assessment, shown in `FeedbackTile`.
 - **Never let the diagnosis reach the actor**: anything written for it goes through
   `shared.leaks` / `patient_simulation.briefing.Guard`.
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
