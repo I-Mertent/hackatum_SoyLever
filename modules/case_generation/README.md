@@ -32,5 +32,5 @@ Each patient file is a FHIR `Bundle` holding the patient's whole simulated life 
 - **[Synthea Patient Viewer](https://synthetichealth.github.io/spt/#/)**: drag a patient
   JSON file in to see conditions, medications, encounters, and other resources as readable lists.
   The data is synthetic, so uploading it is fine.
-- **[clinFHIR Bundle Visualizer](http://clinfhir.com/bundleVisualizer.html)**: shows
+- **[clinFHIR Bundle Visualizer](https://clinfhir.com/clinfhir/bundleViewer.html)**: shows
   how the resources in a bundle reference each other, as a graph.
