@@ -40,7 +40,7 @@ modules/
   shared/                 # package `shared`: Pydantic models, PatientResponder protocol,
                           #   TokenCounter, spoiler guard (leaks.py)
   case_generation/        # part 1: Synthea bundle -> ground-truth Case
-  patient_simulation/     # part 2: Case -> actor briefing (briefing/); actor LLM next
+  patient_simulation/     # part 2: Case -> actor briefing (briefing/) -> actor LLM (actor/)
 data/                     # generated, git-ignored: synthea/, cases/, briefings/
                           #   (paths in modules/shared/src/shared/paths.py)
 frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
@@ -86,7 +86,9 @@ student's notes (right).
   actor LLM must be told about each one when it is built.
 - Chat: `POST /api/sessions/{id}/messages` streams the patient reply as chunked plain
   text. The backend calls `session.responder.reply(history)`. Any object that matches
-  `shared.PatientResponder` (an async iterator of text chunks) can replace `MockPatient`.
+  `shared.PatientResponder` (an async iterator of text chunks) can replace
+  `MockPatient`; `patient_simulation.actor.ActorPatient` is meant to, but is not wired
+  into the backend yet.
 - Notes autosave via `PUT /api/sessions/{id}/notes`.
 - The UI is in English. **Visual polish matters a lot to the judges**, so keep the clean
   slate/teal look consistent.
@@ -95,12 +97,15 @@ student's notes (right).
 
 - The website runs end to end on real cases, but the chat still uses the mock patient
   (its canned replies do not match the case).
-- Part 1 (case_generation) works, including generated visit-day vitals (step 10). Part 2 has the briefing step (Case -> filled
-  `patient_case.json` via glossary, recall and tables). The actor LLM is not built yet.
+- Part 1 (case_generation) works, including generated visit-day vitals (step 10).
+  Part 2 has the briefing step (Case -> filled `patient_case.json` via glossary,
+  recall and tables) and the actor (`patient_simulation.actor`, briefing -> LLM
+  patient with disclosure tracking; try it with `uv run chat-patient`).
 - **Never let the diagnosis reach the actor**: anything written for it goes through
   `shared.leaks` / `patient_simulation.briefing.Guard`.
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
-- No LLM provider has been chosen yet. Ask before assuming one.
+- LLM provider: OpenAI (Responses API). The actor uses `ACTOR_MODEL` or
+  `OPENAI_MODEL` (e.g. `gpt-6.2-sol`).
 - Planned changes:
   - The models in `shared` are placeholders. Cases will be imported from a medical
     database that follows a standard medical record format; ask which one before

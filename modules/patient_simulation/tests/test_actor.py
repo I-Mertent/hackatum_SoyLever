@@ -1,0 +1,218 @@
+"""The actor (briefing -> simulated patient), with a fake OpenAI client: no network."""
+
+import asyncio
+import json
+from types import SimpleNamespace
+
+import pytest
+from shared import ChatMessage, PatientResponder, Role, TokenCounter
+
+from patient_simulation.actor import (
+    ActorPatient,
+    UnplayableCase,
+    compile_briefing,
+    guard_terms,
+    render_system_prompt,
+)
+from patient_simulation.actor.responder import FALLBACK_UTTERANCE
+from patient_simulation.actor.turn import TOOL, EncounterState, validate
+from patient_simulation.briefing import build_briefing
+
+
+@pytest.fixture
+def briefing(case, glossary):
+    return build_briefing(case, glossary, seed=1).briefing
+
+
+@pytest.fixture
+def terms(case, glossary):
+    return guard_terms(case, glossary)
+
+
+def reply(utterance, disclose=(), stage="S0", **extra):
+    return {"student_act": "open_question", "topics_addressed": [],
+            "disclose": [{"id": i, "how": how, "student_words": words}
+                         for i, how, words in disclose],
+            "stage": stage, "prompts_done": [], "improvised": [], "encounter_over": False,
+            "utterance": utterance, **extra}
+
+
+class FakeResponses:
+    """Returns the scripted ``patient_turn`` replies in order and records each request."""
+
+    def __init__(self, replies):
+        self.replies, self.requests = list(replies), []
+
+    async def create(self, **kwargs):
+        self.requests.append(kwargs)
+        out = self.replies[len(self.requests) - 1]
+        return SimpleNamespace(
+            output=[SimpleNamespace(type="reasoning"),
+                    SimpleNamespace(type="function_call", name="patient_turn",
+                                    arguments=json.dumps(out))],
+            usage=SimpleNamespace(
+                input_tokens=5000, output_tokens=120,
+                input_tokens_details=SimpleNamespace(cached_tokens=4800),
+                output_tokens_details=SimpleNamespace(reasoning_tokens=30)),
+        )
+
+
+def actor_with(briefing, replies, terms=(), tokens=None):
+    responses = FakeResponses(replies)
+    actor = ActorPatient(briefing, client=SimpleNamespace(responses=responses),
+                         model="test-model", tokens=tokens, forbidden_terms=terms)
+    return actor, responses
+
+
+def student(*texts):
+    return [ChatMessage(role=Role.STUDENT, content=t) for t in texts]
+
+
+# --- Compiling ------------------------------------------------------------------------
+
+
+def test_briefing_compiles_to_tiered_facts(briefing):
+    c = compile_briefing(briefing)
+    tiers = {f.tier for f in c.facts}
+    assert {"A", "C", "D"} <= tiers
+    drugs = next(f for f in c.facts if f.tier == "D" and "drugs" in f.value)
+    assert drugs.unlock_when == "if asked about drugs"  # parsed from "[if asked about drugs]"
+    assert not drugs.value.startswith("[")
+    # the briefing's note for human actors is not a fact
+    assert not any("history_of_present_illness" in f.value for f in c.facts)
+    assert c.persona["Summary"].startswith("52-year-old man")
+    assert not set(c.presentation) & {"body_language", "facial_expression", "eye_contact"}
+
+
+def test_system_prompt_is_filled_and_never_names_the_diagnosis(case, glossary):
+    for seed in range(30):
+        prompt = render_system_prompt(compile_briefing(
+            build_briefing(case, glossary, seed).briefing))
+        assert "{{" not in prompt
+        assert "sinusitis" not in prompt.lower()
+        assert "sinus infection" not in prompt.lower()
+
+
+def test_briefing_without_a_complaint_is_rejected():
+    with pytest.raises(UnplayableCase):
+        compile_briefing({"patient_case_name": "Nobody"})
+
+
+def test_tool_schema_is_strict():
+    def check(s):
+        if s.get("type") == "object":
+            assert s["additionalProperties"] is False
+            assert set(s["required"]) == set(s["properties"])
+            for v in s["properties"].values():
+                check(v)
+        if s.get("type") == "array":
+            check(s["items"])
+
+    check(TOOL["parameters"])
+    assert TOOL["strict"] is True
+
+
+# --- Rule checks ----------------------------------------------------------------------
+
+
+def test_validate_enforces_disclosure_rules(briefing, terms):
+    c, state = compile_briefing(briefing), EncounterState()
+    drugs = next(f.id for f in c.facts if f.tier == "D" and "drugs" in f.value)
+    asked = ["Do you use any recreational drugs?"]
+
+    ok = reply("Now and then, yes.", [(drugs, "asked_directly", "use any recreational drugs")])
+    assert validate(ok, c, state, asked, terms) == []
+
+    not_direct = reply("Now and then.", [(drugs, "asked", "use any recreational drugs")])
+    assert any("asked_directly" in e for e in validate(not_direct, c, state, asked, terms))
+
+    made_up_quote = reply("Yes.", [(drugs, "asked_directly", "how often do you smoke weed")])
+    assert any("does not appear" in e for e in validate(made_up_quote, c, state, asked, terms))
+
+    stage_direction = reply("(looks away) Now and then.")
+    assert any("stage direction" in e for e in validate(stage_direction, c, state, asked, terms))
+
+    leak = reply("I read online it's probably sinusitis.")
+    assert any("diagnosis" in e for e in validate(leak, c, state, asked, terms))
+
+
+# --- The actor ------------------------------------------------------------------------
+
+
+def test_actor_is_a_patient_responder_and_records_tokens(briefing, terms):
+    tokens = TokenCounter()
+    actor, responses = actor_with(briefing, [reply("Hello, doctor.", student_act="greeting")],
+                                  terms, tokens)
+    assert isinstance(actor, ActorPatient)
+    responder: PatientResponder = actor
+
+    async def collect():
+        return [chunk async for chunk in responder.reply(student("Hello, I'm Alex."))]
+
+    assert asyncio.run(collect()) == ["Hello, doctor."]
+    step = tokens.steps["actor_reply"]
+    assert (step.calls, step.input_tokens, step.cached_input_tokens) == (1, 5000, 4800)
+    assert (step.output_tokens, step.reasoning_tokens) == (120, 30)
+    request = responses.requests[0]
+    assert request["input"][0]["role"] == "developer"
+    assert request["tool_choice"] == {"type": "function", "name": "patient_turn"}
+    assert request["prompt_cache_key"] == actor.cache_key
+
+
+def test_request_shape_and_state(briefing, terms):
+    c = compile_briefing(briefing)
+    opening = next(f.id for f in c.facts if f.tier == "A")
+    actor, responses = actor_with(briefing, [
+        reply("My face has been hurting.", [(opening, "opening", "")]),
+        reply("About four days now."),
+    ], terms)
+    history = student("What brings you in today?")
+    history.append(ChatMessage(role=Role.PATIENT, content=asyncio.run(actor.respond(history))))
+    history += student("Since when?")
+    asyncio.run(actor.respond(history))
+
+    second = responses.requests[1]["input"]
+    assert [i["role"] for i in second] == ["developer", "user", "assistant", "user"]
+    assert second[1]["content"] == "What brings you in today?"  # history stays plain text
+    assert second[2]["content"] == "My face has been hurting."
+    assert "<encounter_state>" in second[3]["content"]
+    assert f"Disclosed so far: {opening}" in second[3]["content"]
+    assert actor.state.turn == 2 and opening in actor.state.revealed
+    # the system prompt is identical across turns, so it stays cached
+    assert responses.requests[0]["input"][0] == second[0]
+
+
+def test_failing_reply_is_retried_with_the_errors(briefing, terms):
+    tokens = TokenCounter()
+    actor, responses = actor_with(briefing, [
+        reply("*sighs* It hurts."),
+        reply("Um, it just hurts, you know?"),
+    ], terms, tokens)
+    assert asyncio.run(actor.respond(student("How does it feel?"))) == "Um, it just hurts, you know?"
+    assert "<validator>" in responses.requests[1]["input"][-1]["content"]
+    assert "<validator>" not in responses.requests[0]["input"][-1]["content"]
+    assert tokens.steps["actor_reply"].calls == 1
+    assert tokens.steps["actor_retry"].calls == 1
+    assert actor.turns[-1].attempts == 2 and actor.turns[-1].errors == []
+
+
+def test_reply_that_keeps_naming_the_diagnosis_is_never_shown(briefing, terms):
+    c = compile_briefing(briefing)
+    opening = next(f.id for f in c.facts if f.tier == "A")
+    actor, _ = actor_with(briefing, [
+        reply("It's sinusitis, I'm sure.", [(opening, "opening", "")]),
+        reply("Definitely sinusitis.", [(opening, "opening", "")]),
+    ], terms)
+    assert asyncio.run(actor.respond(student("What do you think it is?"))) == FALLBACK_UTTERANCE
+    assert actor.state.revealed == {}  # nothing of the leaking reply is recorded
+    assert actor.turns[-1].fallback and actor.state.warnings
+
+
+def test_minor_leftover_problems_are_cleaned(briefing, terms):
+    actor, _ = actor_with(briefing, [
+        reply("(shrugs) Not really.", stage="S9"),
+        reply("(shrugs) Not really.", stage="S9"),
+    ], terms)
+    assert asyncio.run(actor.respond(student("Anything else?"))) == "Not really."
+    assert actor.state.stage == "S0"
+    assert actor.state.warnings and not actor.turns[-1].fallback

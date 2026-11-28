@@ -18,7 +18,10 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The patient is currently a mock with canned replies.
+Open http://localhost:5173. Every new session picks a random generated case (see
+below); the chat is still a mock with canned replies.
+
+To talk to the LLM patient in the terminal: `uv run chat-patient`.
 
 ## Generating patient cases (Synthea)
 
