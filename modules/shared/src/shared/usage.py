@@ -24,6 +24,8 @@ class StepUsage:
 @dataclass
 class TokenCounter:
     steps: dict[str, StepUsage] = field(default_factory=dict)
+    live: bool = False
+    """Print one line per call as it is recorded (e.g. in the backend console)."""
 
     def add(
         self,
@@ -39,6 +41,24 @@ class TokenCounter:
         usage.cached_input_tokens += cached_input_tokens
         usage.output_tokens += output_tokens
         usage.reasoning_tokens += reasoning_tokens
+        if self.live:
+            print(self.call_line(step, input_tokens, output_tokens,
+                                 cached_input_tokens, reasoning_tokens), flush=True)
+
+    def call_line(
+        self,
+        step: str,
+        input_tokens: int,
+        output_tokens: int,
+        cached_input_tokens: int = 0,
+        reasoning_tokens: int = 0,
+    ) -> str:
+        """One call's usage plus the running total, for live output."""
+        return (
+            f"[tokens] {step}: in {input_tokens:,} (cached {cached_input_tokens:,})"
+            f"  out {output_tokens:,} (reasoning {reasoning_tokens:,})"
+            f"  | run total {self.total.total_tokens:,}"
+        )
 
     @property
     def total(self) -> StepUsage:

@@ -13,8 +13,9 @@ from backend.cases import ActorNotConfigured, NoCases, check_vital, intake, new_
 from backend.sessions import Session, SessionStore
 from shared import ChatMessage, Notes, PatientIntake, Role, TokenCounter, VitalCheck, VitalKind
 
-tokens = TokenCounter()
-"""Token usage of every actor LLM call in this server run (see CLAUDE.md)."""
+tokens = TokenCounter(live=True)
+"""Token usage of every actor LLM call in this server run (see CLAUDE.md). Each call
+prints a line to the console; the full table is printed when the server stops."""
 
 
 @asynccontextmanager
