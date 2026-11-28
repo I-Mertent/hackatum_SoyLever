@@ -26,7 +26,7 @@ from collections.abc import AsyncIterator
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from shared import Case, ChatMessage, Role, TokenCounter
+from shared import Case, ChatMessage, Role, TokenCounter, VitalKind
 
 from patient_simulation.actor.compile import compile_briefing, render_system_prompt
 from patient_simulation.actor.turn import (
@@ -35,6 +35,7 @@ from patient_simulation.actor.turn import (
     TOOL_CHOICE,
     TOOL_NAME,
     EncounterState,
+    Examination,
     apply,
     leak_errors,
     render_state,
@@ -107,6 +108,11 @@ class ActorPatient:
         # chunk; streaming partial text would show the student rejected replies.
         yield await self.respond(history)
 
+    def note_vital_check(self, kind: VitalKind) -> None:
+        """The student checked a vital outside the chat. The next turns' state lists it
+        (never its result), so the patient knows it happened."""
+        self.state.examinations.append(Examination(kind))
+
     # --- One turn -----------------------------------------------------------------------
 
     def input_items(self, history: list[ChatMessage], note: str | None = None) -> list[dict]:
@@ -127,6 +133,8 @@ class ActorPatient:
     async def respond(self, history: list[ChatMessage]) -> str:
         async with self._lock:  # one turn at a time: the state is shared
             students = [m.content for m in history if m.role == Role.STUDENT]
+            # Checks that arrive while this turn runs stay "just now" for the next one.
+            new_exams = [e for e in self.state.examinations if e.reacted_in is None]
             note: str | None = None
             out: dict[str, Any] = {}
             errs: list[str] = []
@@ -148,6 +156,8 @@ class ActorPatient:
                     out = self._clean(out)
                 self.state.warnings.append((self.state.turn + 1, errs))
             apply(out, self.state)
+            for e in new_exams:
+                e.reacted_in = self.state.turn
             self.turns.append(TurnRecord(history[-1].content, out, attempts, errs, fallback))
             return out["utterance"].strip()
 

@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator
 from typing import Protocol
 
-from shared.models import ChatMessage
+from shared.models import ChatMessage, VitalKind
 
 
 class PatientResponder(Protocol):
@@ -13,4 +13,9 @@ class PatientResponder(Protocol):
         `history` is the whole conversation so far, ending with the student's
         latest message.
         """
+        ...
+
+    def note_vital_check(self, kind: VitalKind) -> None:
+        """The student checked a vital outside the chat. The patient must know it
+        happened, but never learns the result."""
         ...

@@ -81,8 +81,9 @@ student's notes (right).
   **Never send the diagnosis or hidden findings to the frontend.**
 - Vitals start hidden. Clicking one calls `POST /api/sessions/{id}/vitals/{kind}`,
   which returns the value measured on the visit day, or "not measured" (older
-  check-up values do not count). Checks are stored in `Session.vital_checks`; the
-  actor LLM must be told about each one when it is built.
+  check-up values do not count). Checks are stored in `Session.vital_checks` and
+  passed to the responder (`note_vital_check`): the actor's `<encounter_state>` lists
+  them, never their results.
 - Chat: `POST /api/sessions/{id}/messages` streams the patient reply as chunked plain
   text. The backend calls `session.responder.reply(history)`. Any object that matches
   `shared.PatientResponder` (an async iterator of text chunks) works; the backend uses
@@ -95,8 +96,7 @@ student's notes (right).
 
 ## Status
 
-- The website runs end to end on real cases with the actor LLM. The actor is not yet
-  told about vital checks.
+- The website runs end to end on real cases with the actor LLM.
 - Part 1 (case_generation) works, including generated visit-day vitals (step 10).
   Part 2 has the briefing step (Case -> filled `patient_case.json` via glossary,
   recall and tables) and the actor (`patient_simulation.actor`, briefing -> LLM

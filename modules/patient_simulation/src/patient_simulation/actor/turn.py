@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from shared import find_leaks
+from shared import VitalKind, find_leaks
 
 from patient_simulation.actor.compile import CompiledCase
 
@@ -101,6 +101,25 @@ class Disclosed:
     how: str
 
 
+EXAMINATIONS: dict[VitalKind, str] = {
+    VitalKind.HEART_RATE: "took your pulse",
+    VitalKind.BLOOD_PRESSURE: "measured your blood pressure with a cuff on your arm",
+    VitalKind.TEMPERATURE: "took your temperature",
+    VitalKind.RESPIRATORY_RATE: "counted your breathing",
+    VitalKind.SPO2: "put a clip on your finger to check your oxygen",
+}
+"""How a vital check feels to the patient (they never learn the result)."""
+
+
+@dataclass
+class Examination:
+    """A vital the student checked outside the chat (on the website's patient tile)."""
+
+    kind: VitalKind
+    reacted_in: int | None = None
+    """The turn whose reply first saw it; None while it is new to the patient."""
+
+
 @dataclass
 class EncounterState:
     turn: int = 0
@@ -108,6 +127,7 @@ class EncounterState:
     revealed: dict[str, Disclosed] = field(default_factory=dict)
     prompts_done: dict[str, int] = field(default_factory=dict)
     improvised: list[tuple[int, str]] = field(default_factory=list)
+    examinations: list[Examination] = field(default_factory=list)
     warnings: list[tuple[int, list[str]]] = field(default_factory=list)
     """Rule checks that still failed after the retries, per turn."""
     over: bool = False
@@ -126,6 +146,12 @@ def render_state(c: CompiledCase, state: EncounterState) -> str:
     if state.improvised:
         lines.append("Details you improvised earlier (stay consistent):")
         lines += [f"- {fact}" for _, fact in state.improvised]
+    if state.examinations:
+        lines.append("Examinations the student did outside the chat (they happened; you "
+                     "don't know any results):")
+        lines += [f"- {EXAMINATIONS[e.kind]} "
+                  f"({'just now, since your last reply' if e.reacted_in is None else 'earlier'})"
+                  for e in state.examinations]
     lines.append("</encounter_state>")
     return "\n".join(lines)
 

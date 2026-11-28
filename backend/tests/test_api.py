@@ -53,8 +53,14 @@ BRIEFING = {"disclosure": {"A_opening_statement": ["sinus pain", "pain from brig
 
 
 class EchoPatient:
+    def __init__(self):
+        self.checks = []
+
     async def reply(self, history):
         yield "Hello, doctor."
+
+    def note_vital_check(self, kind):
+        self.checks.append(kind)
 
 
 @pytest.fixture
@@ -91,7 +97,10 @@ def test_vitals_are_revealed_one_by_one(client):
     assert again == temp
     checks = client.get(f"/api/sessions/{sid}").json()["vital_checks"]
     assert [c["kind"] for c in checks] == ["temperature", "heart_rate"]
-    assert main.store.get(sid).vital_checks[0].value == "38.4"  # kept for the actor
+    session = main.store.get(sid)
+    assert session.vital_checks[0].value == "38.4"
+    # the patient is told about each check once, never about the result
+    assert session.responder.checks == ["temperature", "heart_rate"]
 
 
 def test_unknown_vital_is_rejected(client):

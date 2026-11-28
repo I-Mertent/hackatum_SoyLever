@@ -67,7 +67,8 @@ backend creates one per new session (`backend/src/backend/cases.py`).
    OpenAI caches it.
 2. **Ask** (`responder.py`): the request is the system prompt, the conversation as
    plain text, and a last message with `<encounter_state>` (what was disclosed, which B
-   items and patient prompts are still open, improvised details) and the student's
+   items and patient prompts are still open, improvised details, vitals the student
+   checked on the website, without results) and the student's
    words. The model must call `patient_turn` (strict schema): bookkeeping first,
    utterance last.
 3. **Check** (`turn.validate`): a C or D fact needs a quote of the student's words that

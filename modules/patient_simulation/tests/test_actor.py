@@ -5,7 +5,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from shared import ChatMessage, PatientResponder, Role, TokenCounter
+from shared import ChatMessage, PatientResponder, Role, TokenCounter, VitalKind
 
 from patient_simulation.actor import (
     ActorPatient,
@@ -180,6 +180,53 @@ def test_request_shape_and_state(briefing, terms):
     assert actor.state.turn == 2 and opening in actor.state.revealed
     # the system prompt is identical across turns, so it stays cached
     assert responses.requests[0]["input"][0] == second[0]
+
+
+def test_vital_checks_are_in_the_state_without_results(briefing, terms):
+    actor, responses = actor_with(briefing, [reply("Okay."), reply("Sure."), reply("Fine.")],
+                                  terms)
+
+    def state_of(request):
+        content = request["input"][-1]["content"]
+        return content[content.index("<encounter_state>"):content.index("</encounter_state>")]
+
+    history = student("Hello")
+    asyncio.run(actor.respond(history))
+    assert "Examinations" not in state_of(responses.requests[0])
+
+    actor.note_vital_check(VitalKind.TEMPERATURE)
+    history += student("I took your temperature.")
+    asyncio.run(actor.respond(history))
+    state = state_of(responses.requests[1])
+    assert "- took your temperature (just now, since your last reply)" in state
+
+    actor.note_vital_check(VitalKind.BLOOD_PRESSURE)
+    history += student("And your blood pressure.")
+    asyncio.run(actor.respond(history))
+    state = state_of(responses.requests[2])
+    assert "- took your temperature (earlier)" in state
+    assert "- measured your blood pressure with a cuff on your arm (just now" in state
+    assert not any(ch.isdigit() for ch in state.split("outside the chat")[1])  # no values
+    # the system prompt is unchanged, so the cache still holds
+    assert responses.requests[0]["input"][0] == responses.requests[2]["input"][0]
+
+
+def test_vital_check_during_a_turn_stays_new(briefing, terms):
+    actor, responses = actor_with(briefing, [reply("Okay."), reply("Sure.")], terms)
+    real_call = actor._call
+
+    async def call_then_check(items, step):
+        out = await real_call(items, step)
+        if len(responses.requests) == 1:
+            actor.note_vital_check(VitalKind.SPO2)  # clicked while the reply was running
+        return out
+
+    actor._call = call_then_check
+    history = student("Hello")
+    asyncio.run(actor.respond(history))
+    history += student("How are you?")
+    asyncio.run(actor.respond(history))
+    assert "check your oxygen (just now" in responses.requests[1]["input"][-1]["content"]
 
 
 def test_failing_reply_is_retried_with_the_errors(briefing, terms):

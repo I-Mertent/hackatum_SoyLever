@@ -66,7 +66,6 @@ def create_session() -> SessionOut:
         loaded, actor = new_patient(tokens)
     except (NoCases, ActorNotConfigured) as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
-    # TODO: tell the actor about session.vital_checks as they happen.
     return _out(store.create(loaded.case, intake(loaded), actor))
 
 
@@ -107,6 +106,7 @@ def check_vital_sign(session_id: str, kind: VitalKind) -> VitalCheck:
         return done
     check = check_vital(session.case, kind)
     session.vital_checks.append(check)
+    session.responder.note_vital_check(kind)  # the patient knows, without the result
     return check
 
 

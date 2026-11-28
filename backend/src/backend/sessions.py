@@ -16,8 +16,8 @@ class Session:
     messages: list[ChatMessage] = field(default_factory=list)
     notes: Notes = field(default_factory=Notes)
     vital_checks: list[VitalCheck] = field(default_factory=list)
-    """Vitals the student checked, in order. The patient actor must be told about each
-    check (e.g. "the doctor just took your temperature") once it exists."""
+    """Vitals the student checked, in order. Each new check is also passed to the
+    responder (``note_vital_check``), without its result."""
 
 
 class SessionStore:
