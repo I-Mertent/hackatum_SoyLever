@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,11 +17,12 @@ from shared import (
     Profile,
     Sex,
     Talkativeness,
+    TokenCounter,
     Worry,
 )
 
 from backend import main
-from backend.cases import LoadedCase, NoCases, load_random_case
+from backend.cases import ActorNotConfigured, LoadedCase, NoCases, new_patient
 
 VISIT = date(2021, 7, 11)
 
@@ -50,9 +52,16 @@ def _case() -> Case:
 BRIEFING = {"disclosure": {"A_opening_statement": ["sinus pain", "pain from bright lights"]}}
 
 
+class EchoPatient:
+    async def reply(self, history):
+        yield "Hello, doctor."
+
+
 @pytest.fixture
 def client(monkeypatch) -> TestClient:
-    monkeypatch.setattr(main, "load_random_case", lambda: LoadedCase(_case(), BRIEFING))
+    monkeypatch.setattr(
+        main, "new_patient", lambda tokens: (LoadedCase(_case(), BRIEFING), EchoPatient())
+    )
     return TestClient(main.app)
 
 
@@ -90,21 +99,76 @@ def test_unknown_vital_is_rejected(client):
     assert client.post(f"/api/sessions/{sid}/vitals/cholesterol").status_code == 422
 
 
-def test_cases_without_briefing_are_skipped(tmp_path):
-    cases, briefings = tmp_path / "cases", tmp_path / "briefings"
-    cases.mkdir(), briefings.mkdir()
-    (cases / "a.json").write_text(_case().model_dump_json())
+class FakeResponses:
+    """Answers every turn with one scripted ``patient_turn`` (as in test_actor.py)."""
+
+    def __init__(self, utterance):
+        self.utterance, self.requests = utterance, []
+
+    async def create(self, **kwargs):
+        self.requests.append(kwargs)
+        turn = {"student_act": "greeting", "topics_addressed": [], "disclose": [],
+                "stage": "S0", "prompts_done": [], "improvised": [],
+                "encounter_over": False, "utterance": self.utterance}
+        return SimpleNamespace(
+            output=[SimpleNamespace(type="function_call", name="patient_turn",
+                                    arguments=json.dumps(turn))],
+            usage=SimpleNamespace(input_tokens=500, output_tokens=40,
+                                  input_tokens_details=None, output_tokens_details=None),
+        )
+
+
+@pytest.fixture
+def data_dirs(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setenv("ACTOR_MODEL", "test-model")
+    cases_dir, briefings_dir = tmp_path / "cases", tmp_path / "briefings"
+    cases_dir.mkdir(), briefings_dir.mkdir()
+    return cases_dir, briefings_dir
+
+
+def _add(dirs, name, briefing):
+    (dirs[0] / name).write_text(_case().model_dump_json())
+    (dirs[1] / name).write_text(json.dumps(briefing))
+
+
+def test_actor_plays_the_case_and_counts_tokens(data_dirs, monkeypatch):
+    _add(data_dirs, "a.json", BRIEFING)
+    _add(data_dirs, "b.json", {"disclosure": {}})  # nothing to present -> skipped
+    (data_dirs[0] / "c.json").write_text(_case().model_dump_json())  # no briefing
+    fake = SimpleNamespace(responses=FakeResponses("It's my face, it hurts."))
+    monkeypatch.setattr(main, "new_patient", lambda tokens: new_patient(
+        tokens, *data_dirs, client=fake))
+    monkeypatch.setattr(main, "tokens", TokenCounter())
+    http = TestClient(main.app)
+    for _ in range(3):  # whatever the shuffle, the unplayable case is never picked
+        sid = http.post("/api/sessions").json()["id"]
+        assert main.store.get(sid).responder.forbidden  # diagnosis guard is on
+    res = http.post(f"/api/sessions/{sid}/messages", json={"content": "Hello"})
+    assert res.text == "It's my face, it hurts."
+    assert main.tokens.steps["actor_reply"].calls == 1
+
+
+def test_only_unplayable_cases_give_no_cases(data_dirs):
+    _add(data_dirs, "b.json", {"disclosure": {}})
     with pytest.raises(NoCases):
-        load_random_case(cases, briefings)
-    (briefings / "a.json").write_text(json.dumps(BRIEFING))
-    assert load_random_case(cases, briefings).case.id == "p-1-2021-07-11"
+        new_patient(TokenCounter(), *data_dirs, client=object())
 
 
-def test_no_cases_gives_a_clear_error(monkeypatch):
-    def none():
-        raise NoCases("No case with a briefing found")
+def test_actor_needs_an_api_key(data_dirs, monkeypatch):
+    _add(data_dirs, "a.json", BRIEFING)
+    monkeypatch.delenv("OPENAI_API_KEY")
+    with pytest.raises(ActorNotConfigured):
+        new_patient(TokenCounter(), *data_dirs)
 
-    monkeypatch.setattr(main, "load_random_case", none)
+
+@pytest.mark.parametrize("error", [NoCases("No case found"),
+                                   ActorNotConfigured("set OPENAI_API_KEY")])
+def test_missing_setup_gives_a_clear_error(monkeypatch, error):
+    def fail(tokens):
+        raise error
+
+    monkeypatch.setattr(main, "new_patient", fail)
     res = TestClient(main.app).post("/api/sessions")
     assert res.status_code == 503
-    assert "No case" in res.json()["detail"]
+    assert res.json()["detail"] == str(error)

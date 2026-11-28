@@ -33,9 +33,8 @@ purpose, because they add many failure points in non-verbal communication.
 pyproject.toml            # uv workspace root (virtual, no package of its own)
 backend/                  # FastAPI app: package `backend`, src/backend/
   main.py                 #   API routes (/api/...), entry point `uv run backend`
-  cases.py                #   loads a case + briefing per session, builds the intake
+  cases.py                #   new session: random case + briefing -> ActorPatient, intake
   sessions.py             #   in-memory session store (lost on restart)
-  mock_patient.py         #   placeholder canned streaming replies
 modules/
   shared/                 # package `shared`: Pydantic models, PatientResponder protocol,
                           #   TokenCounter, spoiler guard (leaks.py)
@@ -86,17 +85,18 @@ student's notes (right).
   actor LLM must be told about each one when it is built.
 - Chat: `POST /api/sessions/{id}/messages` streams the patient reply as chunked plain
   text. The backend calls `session.responder.reply(history)`. Any object that matches
-  `shared.PatientResponder` (an async iterator of text chunks) can replace
-  `MockPatient`; `patient_simulation.actor.ActorPatient` is meant to, but is not wired
-  into the backend yet.
+  `shared.PatientResponder` (an async iterator of text chunks) works; the backend uses
+  `patient_simulation.actor.ActorPatient`. There is no mock: without
+  `OPENAI_API_KEY` and `OPENAI_MODEL` (or `ACTOR_MODEL`), new sessions fail with a 503
+  that the page shows. The actor's token usage is printed when the server stops.
 - Notes autosave via `PUT /api/sessions/{id}/notes`.
 - The UI is in English. **Visual polish matters a lot to the judges**, so keep the clean
   slate/teal look consistent.
 
 ## Status
 
-- The website runs end to end on real cases, but the chat still uses the mock patient
-  (its canned replies do not match the case).
+- The website runs end to end on real cases with the actor LLM. The actor is not yet
+  told about vital checks.
 - Part 1 (case_generation) works, including generated visit-day vitals (step 10).
   Part 2 has the briefing step (Case -> filled `patient_case.json` via glossary,
   recall and tables) and the actor (`patient_simulation.actor`, briefing -> LLM

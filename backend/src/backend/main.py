@@ -1,6 +1,7 @@
 """FastAPI app for the patient-simulation website."""
 
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import uvicorn
@@ -8,12 +9,21 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from backend.cases import NoCases, check_vital, intake, load_random_case
-from backend.mock_patient import MockPatient
+from backend.cases import ActorNotConfigured, NoCases, check_vital, intake, new_patient
 from backend.sessions import Session, SessionStore
-from shared import ChatMessage, Notes, PatientIntake, Role, VitalCheck, VitalKind
+from shared import ChatMessage, Notes, PatientIntake, Role, TokenCounter, VitalCheck, VitalKind
 
-app = FastAPI(title="SoyLever API")
+tokens = TokenCounter()
+"""Token usage of every actor LLM call in this server run (see CLAUDE.md)."""
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    print(tokens.summary())
+
+
+app = FastAPI(title="SoyLever API", lifespan=lifespan)
 store = SessionStore()
 
 
@@ -53,11 +63,11 @@ def _get(session_id: str) -> Session:
 @app.post("/api/sessions")
 def create_session() -> SessionOut:
     try:
-        loaded = load_random_case()
-    except NoCases as e:
+        loaded, actor = new_patient(tokens)
+    except (NoCases, ActorNotConfigured) as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
-    # TODO: replace MockPatient with the actor LLM built from loaded.briefing.
-    return _out(store.create(loaded.case, intake(loaded), MockPatient()))
+    # TODO: tell the actor about session.vital_checks as they happen.
+    return _out(store.create(loaded.case, intake(loaded), actor))
 
 
 @app.get("/api/sessions/{session_id}")

@@ -1,7 +1,7 @@
 """The actor: an LLM that plays the patient from a briefing.
 
-``ActorPatient`` implements ``shared.PatientResponder``, so the backend can use it in
-place of ``MockPatient``. Each student message is one turn:
+``ActorPatient`` implements ``shared.PatientResponder``; the backend creates one per
+session. Each student message is one turn:
 
 1. The request is the system prompt (rules + compiled briefing, identical every turn,
    so it is cached), the conversation so far as plain text, and a last user message

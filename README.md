@@ -19,7 +19,8 @@ npm run dev
 ```
 
 Open http://localhost:5173. Every new session picks a random generated case (see
-below); the chat is still a mock with canned replies.
+below) and an LLM plays the patient, so the backend needs
+`export OPENAI_API_KEY=... OPENAI_MODEL=...` (or `ACTOR_MODEL` for the actor only).
 
 To talk to the LLM patient in the terminal: `uv run chat-patient`.
 

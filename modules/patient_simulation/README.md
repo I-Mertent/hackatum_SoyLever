@@ -55,8 +55,8 @@ uv run chat-patient                                 # first briefing in data/bri
 uv run chat-patient data/briefings/<case>.json --dry-run   # show the prompt, no LLM call
 ```
 
-`ActorPatient(briefing, forbidden_terms=guard_terms(case))` plays one session. It is
-not wired into the backend yet, which still uses `MockPatient`.
+`ActorPatient(briefing, forbidden_terms=guard_terms(case))` plays one session; the
+backend creates one per new session (`backend/src/backend/cases.py`).
 
 ### How a turn works
 
