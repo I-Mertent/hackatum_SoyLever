@@ -1,0 +1,24 @@
+[project]
+name = "patient-simulation"
+version = "0.1.0"
+description = "Part 2: turns a patient case into an actor briefing and plays the patient"
+readme = "README.md"
+authors = [
+    { name = "siman", email = "imanuel.seidl@tum.de" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "shared",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+shared = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

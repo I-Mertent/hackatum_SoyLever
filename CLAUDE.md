@@ -37,8 +37,8 @@ backend/                  # FastAPI app: package `backend`, src/backend/
   mock_patient.py         #   placeholder intake + canned streaming replies
 modules/
   shared/                 # package `shared`: Pydantic models + PatientResponder protocol
-  # case_generation/      # part 1, not created yet
-  # patient_simulation/   # part 2, not created yet
+  case_generation/        # part 1: Synthea-based case creation (see its README)
+  patient_simulation/     # part 2: case -> actor briefing -> LLM patient (skeleton only)
 frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
   src/api.ts              #   API client + TS types (mirror shared/models.py by hand)
   src/components/         #   Tile, PatientTile, ChatTile, NotesTile
@@ -70,7 +70,8 @@ student's notes (right).
 
 ## Status
 
-- The website runs end to end against a mock patient. Parts 1 and 2 are not started.
+- The website runs end to end against a mock patient. Part 1 has a Synthea setup;
+  part 2 is an empty skeleton (stubs raise `NotImplementedError`).
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
 - No LLM provider has been chosen yet. Ask before assuming one.
 - Planned changes:
