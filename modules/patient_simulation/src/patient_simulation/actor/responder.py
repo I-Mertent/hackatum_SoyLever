@@ -309,8 +309,9 @@ class ActorPatient:
     # --- After the visit ----------------------------------------------------------------
 
     def evidence(self) -> list[Evidence]:
-        """Every briefing fact, and whether (and in which turn) the student got it. Used
-        for the feedback; the plain wording is what the patient could have said."""
+        """Every briefing fact, and whether (and in which turn) the student got it, plus
+        every detail the patient made up and said (``state.improvised``: not in the case,
+        but the student heard it). Used for the feedback."""
         out = []
         for f in self.case.facts:
             got = self.state.revealed.get(f.id)
@@ -319,6 +320,9 @@ class ActorPatient:
                 disclosed=got is not None, how=got.how if got else None,
                 turn=got.turn if got else None,
             ))
+        out += [Evidence(id=f"said.{i}", source="said", text=text, disclosed=True,
+                         how="improvised", turn=turn)
+                for i, (turn, text) in enumerate(self.state.improvised, 1)]
         return out
 
     # --- Log --------------------------------------------------------------------------

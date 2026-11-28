@@ -42,18 +42,23 @@ class Assessment(BaseModel):
 class Evidence(BaseModel):
     """One thing the student could learn in the visit, and whether they did.
 
-    History items are the actor briefing's facts (plain wording, as the patient knows
-    them); vital items are the visit-day measurements.
+    Intake items are what the intake tile shows from the start (age, sex, occupation);
+    history items are the actor briefing's facts (plain wording, as the patient knows
+    them); vital items are the visit-day measurements; said items are details the
+    patient made up during the conversation (not in the case, but the student heard
+    them, so they count as true and disclosed).
     """
 
     id: str
-    source: Literal["history", "vital"]
+    source: Literal["intake", "history", "vital", "said"]
     tier: str | None = None
     """A-D for history facts (see the actor's disclosure tiers)."""
     text: str
     disclosed: bool
     how: str | None = None
-    """opening, volunteered, asked or asked_directly (history); checked (vital)."""
+    """opening, volunteered, asked or asked_directly (history); checked (vital);
+    improvised (said); intake (shown on the intake tile: intake items, the opening
+    complaint's facts and briefing facts the tile repeats)."""
     turn: int | None = None
     """The patient reply that disclosed it."""
 

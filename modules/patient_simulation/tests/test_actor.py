@@ -267,6 +267,16 @@ def test_evidence_lists_every_fact_and_what_was_disclosed(briefing, terms):
     assert all(e.tier in {"A", "B", "C", "D"} for e in evidence)
 
 
+def test_evidence_includes_what_the_patient_made_up(briefing, terms):
+    actor, _ = actor_with(briefing, [
+        reply("About a week now.", improvised=["the pain started about a week ago"]),
+    ], terms)
+    asyncio.run(actor.respond(student("How long has this been going on?")))
+    said = [e for e in actor.evidence() if e.source == "said"]
+    assert [(e.id, e.text, e.disclosed, e.how, e.turn) for e in said] == [
+        ("said.1", "the pain started about a week ago", True, "improvised", 1)]
+
+
 def test_failing_reply_is_retried_with_the_errors(briefing, terms):
     tokens = TokenCounter()
     actor, responses = actor_with(briefing, [

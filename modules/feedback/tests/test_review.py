@@ -137,6 +137,27 @@ def test_input_has_diagnosis_evidence_and_assessment_but_no_conversation(case):
     assert "Student:" not in text and "Patient:" not in text
 
 
+def test_intake_items_are_shown_as_known_from_the_start(case):
+    age = Evidence(id="intake.age", source="intake", text="Age: 52", disclosed=True,
+                   how="intake")
+    opening = EVIDENCE[0].model_copy(update={"how": "intake", "turn": None})
+    text = render_review_input(case, [age, opening, *EVIDENCE[1:]], ASSESSMENT)
+    assert "[intake.age] (intake form) Age: 52 -- disclosed (shown on the intake form)" in text
+    assert ("[A1] (history, tier A) pain around the nose and cheeks -- disclosed "
+            "(shown on the intake form)") in text
+
+
+def test_made_up_details_are_shown_as_disclosed_and_can_be_cited(case):
+    said = Evidence(id="said.1", source="said", text="the pain started about a week ago",
+                    disclosed=True, how="improvised", turn=2)
+    text = render_review_input(case, [*EVIDENCE, said], ASSESSMENT)
+    assert ("[said.1] (said in the conversation, not in the case) the pain started about "
+            "a week ago -- disclosed (turn 2, made up by the patient)") in text
+    review = good_review()
+    review.hypotheses[0].findings_for[0] = check("facial pain", ["said.1"])
+    assert check_review(review, ASSESSMENT, [*EVIDENCE, said]) == []
+
+
 # --- Checks ---------------------------------------------------------------------------
 
 
