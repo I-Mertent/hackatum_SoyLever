@@ -12,6 +12,10 @@ VISIT_TYPES = {
 }
 # What the doctor does during a visit: the outcome of "today", not yet known.
 VISIT_OUTCOME_TYPES = {"MedicationRequest", "Procedure", "Immunization", "CarePlan"}
+# Patient age on the visit day. Younger children come with a parent who does the
+# talking, which this chat does not simulate.
+MIN_AGE = 16
+MAX_AGE = 85
 
 
 @dataclass(frozen=True)
@@ -59,10 +63,12 @@ def _occurrence(bundle: PatientBundle, condition: Record, age: int) -> int:
     return [c.id for c in same].index(condition.id)
 
 
-def candidate_visits(bundle: PatientBundle, symptoms: SymptomIndex) -> list[Visit]:
+def candidate_visits(bundle: PatientBundle, symptoms: SymptomIndex,
+                     min_age: int = MIN_AGE, max_age: int = MAX_AGE) -> list[Visit]:
     """Symptom/problem visits whose reason illness has exported symptoms.
 
-    Only the first visit per illness counts; later ones are follow-ups.
+    Only the first visit per illness counts; later ones are follow-ups. Visits where
+    the patient is younger than ``min_age`` or older than ``max_age`` are skipped.
     """
     visits = []
     used_conditions: set[str] = set()
@@ -75,6 +81,8 @@ def candidate_visits(bundle: PatientBundle, symptoms: SymptomIndex) -> list[Visi
         if reason is None or reason.start is None or reason.id in used_conditions:
             continue
         used_conditions.add(reason.id)
+        if not min_age <= age_at(bundle.birth_date, encounter.start) <= max_age:
+            continue
         age = age_at(bundle.birth_date, reason.start)
         episode = symptoms.find(
             bundle.patient_id, reason.display, age, _occurrence(bundle, reason, age)

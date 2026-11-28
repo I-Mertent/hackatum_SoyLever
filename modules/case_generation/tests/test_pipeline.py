@@ -75,6 +75,16 @@ def test_candidates_are_first_symptom_visits_only(synthea_output):
     assert [s.name for s in visits[0].episode.symptoms] == ["Cough", "Fever", "Fatigue"]
 
 
+def test_candidates_outside_the_age_range_are_skipped(synthea_output):
+    bundle, symptoms = _load(synthea_output)  # born 1990-06-01: visits at 27 and 30
+    assert [v.date for v in candidate_visits(bundle, symptoms, min_age=28)] == [
+        date(2020, 9, 1)
+    ]
+    assert [v.date for v in candidate_visits(bundle, symptoms, max_age=29)] == [
+        date(2018, 1, 10)
+    ]
+
+
 def test_cut_off_hides_the_future(synthea_output):
     bundle, _ = _load(synthea_output)
     known = cut_off(bundle, date(2018, 1, 10))
