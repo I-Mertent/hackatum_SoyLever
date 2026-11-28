@@ -60,7 +60,7 @@ export interface Assessment {
 
 export interface Evidence {
   id: string
-  source: 'history' | 'vital'
+  source: 'history' | 'vital' | 'said'
   tier: string | null
   text: string
   disclosed: boolean

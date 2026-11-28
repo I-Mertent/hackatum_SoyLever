@@ -9,11 +9,13 @@ HOW = {
     "asked": "asked",
     "asked_directly": "asked directly",
     "checked": "checked",
+    "improvised": "made up by the patient",
 }
 
 
 def _evidence_line(e: Evidence) -> str:
-    kind = f"history, tier {e.tier}" if e.source == "history" and e.tier else e.source
+    kind = {"vital": "vital", "said": "said in the conversation, not in the case"}.get(
+        e.source, f"history, tier {e.tier}" if e.tier else "history")
     if e.disclosed:
         when = f"turn {e.turn}, " if e.turn else ""
         status = f"disclosed ({when}{HOW.get(e.how or '', e.how or 'yes')})"

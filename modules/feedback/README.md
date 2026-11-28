@@ -8,7 +8,9 @@ findings for and against (`shared.Assessment`). One reviewer LLM call checks it:
 - **Input** (`review_input.py`): the true diagnosis, the patient's other active
   conditions, the **evidence list** and the assessment. The evidence list is every
   briefing fact (from `ActorPatient.evidence()`) and every visit-day vital, each marked
-  disclosed (with turn and how: volunteered, asked, asked directly, checked) or not.
+  disclosed (with turn and how: volunteered, asked, asked directly, checked) or not,
+  plus every detail the patient made up and said (`said.N`, the actor's
+  `state.improvised`), which counts as disclosed: the student heard it.
   The conversation itself is not sent; the student reviews it themselves.
 - **Output** (`shared.Review`, structured): per diagnosis, whether it is the true one,
   its plausibility, a check of every finding the student wrote, and disclosed evidence
