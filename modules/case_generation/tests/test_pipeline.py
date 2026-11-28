@@ -29,7 +29,7 @@ from case_generation.llm import (
     validate_vital_effects,
 )
 from case_generation.organize import active_illnesses, findings, history
-from case_generation.pipeline import build_cases
+from case_generation.pipeline import build_cases, select_visits
 from case_generation.vitals import (
     NORMAL,
     Shift,
@@ -223,6 +223,31 @@ def test_build_cases_end_to_end(synthea_output):
     again = build_cases(fhir_dir, csv_path, FakeLLM(), seed=1, table=table)
     assert [c.character for c in again] == [c.character for c in cases]
     assert [c.findings.vitals for c in again] == [c.findings.vitals for c in cases]
+
+
+def test_select_visits_rotates_over_illnesses():
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    def visit(illness):
+        return Path(f"{illness}.json"), SimpleNamespace(reason=SimpleNamespace(display=illness))
+
+    candidates = [visit("Sinusitis") for _ in range(20)] + [visit("Gout"), visit("Lupus")]
+    picked = select_visits(candidates, 4, seed=1)
+    names = [v.reason.display for _, v in picked]
+    assert sorted(names[:3]) == ["Gout", "Lupus", "Sinusitis"]  # every illness once first
+    assert names[3] == "Sinusitis"  # only sinusitis is left
+    assert select_visits(candidates, 4, seed=1) == picked  # seeded
+    assert len(select_visits(candidates, 100, seed=1)) == len(candidates)
+
+
+def test_build_cases_calls_the_llm_only_for_picked_visits(synthea_output):
+    fhir_dir, csv_path = synthea_output
+    llm = FakeLLM()
+    table = VitalEffects(effects={})
+    cases = build_cases(fhir_dir, csv_path, llm, seed=1, cases=1, table=table)
+    assert len(cases) == 1
+    assert len(llm.profile_inputs) == 1
 
 
 def test_token_counter_sums_per_step_and_total():

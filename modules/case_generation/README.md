@@ -20,19 +20,24 @@ uv run synthea-download          # fetches the pinned jar (see SYNTHEA_VERSION i
 export OPENAI_API_KEY=...        # needed for the LLM steps
 export OPENAI_MODEL=...          # no default, pick the model you have access to
 
-uv run generate-cases --patients 10 --seed 1
+uv run generate-cases --patients 200 --cases 10 --seed 1
 ```
 
 This runs Synthea (with its symptom export on) into `data/synthea/` at the repo root,
 then writes one ground-truth case per JSON file to `data/cases/`. Both folders are
 git-ignored (paths in `shared/paths.py`) and
-rebuilt on every run. 10 patients give roughly 35 cases.
+rebuilt on every run. Synthea is cheap, so generate many patients: they give a
+few hundred candidate visits. Only `--cases` of them are built (the LLM is called
+only for these), picked so that as many different illnesses as possible appear;
+sinusitis and sore throat, the most common, repeat only once every illness has
+been used.
 
 | Option | |
 |---|---|
 | `--skip-synthea` | reuse the existing `data/synthea/` |
 | `--no-llm` | offline stand-in for the LLM steps (occupation "unknown", the two most severe symptoms lead, present illness unknown, new symptoms leave vitals unchanged); no key needed |
-| `--limit N` | stop after N cases |
+| `--patients N` | Synthea population (default 200) |
+| `--cases N` | cases to build (default 10), about 3-4 LLM calls each |
 
 The case model is `shared.Case` (`modules/shared/src/shared/case.py`). It is the full
 truth, diagnosis included: **never send it to the frontend as is.**

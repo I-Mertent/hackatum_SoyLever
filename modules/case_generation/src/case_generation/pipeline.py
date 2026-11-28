@@ -1,7 +1,7 @@
 """Wire steps 1-10 together: Synthea bundle -> ground-truth ``Case``s.
 
-CLI: ``uv run generate-cases --patients 10 --seed 1`` writes one JSON per case to
-``data/cases/`` (see ``shared.paths``).
+CLI: ``uv run generate-cases --patients 200 --cases 10 --seed 1`` writes one JSON per
+case to ``data/cases/`` (see ``shared.paths``).
 """
 
 import argparse
@@ -85,22 +85,63 @@ def build_case(bundle: PatientBundle, visit: Visit, symptoms: SymptomIndex,
     )
 
 
-def build_cases(fhir_dir: Path, symptoms_csv: Path, llm: CaseLLM, seed: int,
-                limit: int | None = None, table: VitalEffects | None = None) -> list[Case]:
-    """``table`` is updated in place with new symptoms; the caller saves it."""
-    symptoms = SymptomIndex.load(symptoms_csv)
-    table = VitalEffects.load() if table is None else table
-    cases = []
+Candidate = tuple[Path, Visit]
+"""A possible case: the patient's bundle file and the visit that becomes "today"."""
+
+
+def select_visits(candidates: list[Candidate], n: int, seed: int) -> list[Candidate]:
+    """Pick ``n`` visits, as many different illnesses as possible.
+
+    Rotates over the illnesses (Synthea's condition name) in a seeded random order and
+    takes one random visit of each per round, so common illnesses such as sinusitis
+    only repeat once every illness has been used. No LLM calls: this runs before any.
+    """
+    rng = random.Random(f"{seed}:select")
+    by_illness: dict[str, list[Candidate]] = {}
+    for candidate in candidates:
+        by_illness.setdefault(candidate[1].reason.display, []).append(candidate)
+    queues = [by_illness[name] for name in sorted(by_illness)]
+    rng.shuffle(queues)
+    for queue in queues:
+        rng.shuffle(queue)
+    chosen: list[Candidate] = []
+    while len(chosen) < n and any(queues):
+        for queue in queues:
+            if queue and len(chosen) < n:
+                chosen.append(queue.pop())
+    return chosen
+
+
+def find_candidates(fhir_dir: Path, symptoms: SymptomIndex) -> list[Candidate]:
+    """Step 1 for every patient. Bundles are not kept, only the visits."""
+    candidates = []
     for path in sorted(fhir_dir.glob("*.json")):
         bundle = load_bundle(path)
-        if bundle is None:
-            continue
-        for visit in candidate_visits(bundle, symptoms):  # step 1
-            if limit is not None and len(cases) >= limit:
-                return cases
-            cases.append(build_case(bundle, visit, symptoms, llm, seed, table))
-            print(f"  {cases[-1].id}: {cases[-1].reason_for_visit.name}")
-    return cases
+        if bundle is not None:
+            candidates += [(path, visit) for visit in candidate_visits(bundle, symptoms)]
+    return candidates
+
+
+def build_cases(fhir_dir: Path, symptoms_csv: Path, llm: CaseLLM, seed: int,
+                cases: int | None = None, table: VitalEffects | None = None) -> list[Case]:
+    """Build ``cases`` cases picked by ``select_visits`` (all candidates if None).
+
+    The LLM is only called for the picked visits. ``table`` is updated in place with
+    new symptoms; the caller saves it.
+    """
+    symptoms = SymptomIndex.load(symptoms_csv)
+    table = VitalEffects.load() if table is None else table
+    candidates = find_candidates(fhir_dir, symptoms)
+    illnesses = {visit.reason.display for _, visit in candidates}
+    print(f"  {len(candidates)} candidate visits, {len(illnesses)} different illnesses")
+    picked = candidates if cases is None else select_visits(candidates, cases, seed)
+    built = []
+    for path, visit in picked:
+        bundle = load_bundle(path)
+        assert bundle is not None  # it gave candidates above
+        built.append(build_case(bundle, visit, symptoms, llm, seed, table))
+        print(f"  {built[-1].id}: {built[-1].reason_for_visit.name}")
+    return built
 
 
 def write_cases(cases: list[Case], out_dir: Path) -> None:
@@ -112,9 +153,12 @@ def write_cases(cases: list[Case], out_dir: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate ground-truth patient cases.")
-    parser.add_argument("--patients", type=int, default=10, help="Synthea population")
+    parser.add_argument("--patients", type=int, default=200,
+                        help="Synthea population (cheap: no LLM calls)")
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--limit", type=int, help="stop after this many cases")
+    parser.add_argument("--cases", type=int, default=10,
+                        help="cases to build, as many different illnesses as possible; "
+                             "the LLM is only called for these")
     parser.add_argument("--skip-synthea", action="store_true",
                         help="reuse the existing data/synthea output instead of regenerating")
     parser.add_argument("--no-llm", action="store_true",
@@ -128,7 +172,7 @@ def main() -> None:
     print("Building cases:")
     table = VitalEffects.load()
     known = set(table.effects)
-    cases = build_cases(synthea.FHIR_DIR, synthea.SYMPTOMS_CSV, llm, args.seed, args.limit,
+    cases = build_cases(synthea.FHIR_DIR, synthea.SYMPTOMS_CSV, llm, args.seed, args.cases,
                         table)
     if new := sorted(set(table.effects) - known):
         table.save()

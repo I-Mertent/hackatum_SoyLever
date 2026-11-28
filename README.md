@@ -32,7 +32,7 @@ synthetic patient generator. Requires Java 17+.
 ```bash
 uv sync --all-packages
 export OPENAI_API_KEY=... OPENAI_MODEL=...   # or pass --no-llm to run offline
-uv run generate-cases --patients 10 --seed 1
+uv run generate-cases --patients 200 --cases 10 --seed 1
 ```
 
 This downloads Synthea on first use, generates the patients and writes one ground-truth
@@ -70,7 +70,7 @@ briefings would no longer match them.
 The full pipeline, from nothing to a playable patient:
 
 ```bash
-uv run generate-cases --patients 10 --seed 1
+uv run generate-cases --patients 200 --cases 10 --seed 1
 uv run build-glossary && uv run build-briefings
 uv run backend          # or: uv run chat-patient
 ```
