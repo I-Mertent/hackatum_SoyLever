@@ -378,11 +378,23 @@ name = "patient-simulation"
 version = "0.1.0"
 source = { editable = "modules/patient_simulation" }
 dependencies = [
+    { name = "openai" },
     { name = "shared" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
 [package.metadata]
-requires-dist = [{ name = "shared", editable = "modules/shared" }]
+requires-dist = [
+    { name = "openai", specifier = ">=3.60.0" },
+    { name = "shared", editable = "modules/shared" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9.2.0" }]
 
 [[package]]
 name = "pluggy"

@@ -1,0 +1,494 @@
+{
+ "entries": {
+  "condition": {
+   "Anemia": {
+    "plain": {
+     "low": "too few red blood cells",
+     "medium": "low red blood cell count",
+     "reads_up_online": "anemia"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Body mass index 30+ - obesity": {
+    "plain": {
+     "low": "weight well above healthy range",
+     "medium": "obesity",
+     "reads_up_online": "obesity"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Cracked tooth": {
+    "plain": {
+     "low": "a crack in a tooth",
+     "medium": "cracked tooth",
+     "reads_up_online": "cracked tooth"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Gingivitis": {
+    "plain": {
+     "low": "sore, swollen gums",
+     "medium": "early gum disease",
+     "reads_up_online": "gingivitis"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Hyperlipidemia": {
+    "plain": {
+     "low": "too much fat in blood",
+     "medium": "high cholesterol",
+     "reads_up_online": "hyperlipidemia"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Malignant neoplasm of colon": {
+    "plain": {
+     "low": "cancer in the large bowel",
+     "medium": "colon cancer",
+     "reads_up_online": "colon cancer"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Past pregnancy history of miscarriage": {
+    "plain": {
+     "low": "lost a pregnancy before",
+     "medium": "past miscarriage",
+     "reads_up_online": "history of miscarriage"
+    },
+    "severity": "major",
+    "memorable": true,
+    "sensitive": true,
+    "gynecologic": true,
+    "procedure_type": null
+   },
+   "Periapical abscess without sinus": {
+    "plain": {
+     "low": "pus around a tooth root",
+     "medium": "abscess at a tooth root",
+     "reads_up_online": "periapical abscess without drainage"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Polyp of colon": {
+    "plain": {
+     "low": "growth in the large bowel",
+     "medium": "colon polyp",
+     "reads_up_online": "colon polyp"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Prediabetes": {
+    "plain": {
+     "low": "blood sugar higher than normal",
+     "medium": "borderline high blood sugar",
+     "reads_up_online": "prediabetes"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Recurrent rectal polyp": {
+    "plain": {
+     "low": "lower bowel growth came back",
+     "medium": "rectal polyp that came back",
+     "reads_up_online": "recurrent rectal polyp"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Viral sinusitis": {
+    "plain": {
+     "low": "stuffy, aching face after cold",
+     "medium": "sinus infection from a virus",
+     "reads_up_online": "viral sinusitis"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   }
+  },
+  "medication": {
+   "Simvastatin 10 MG Oral Tablet": {
+    "plain": {
+     "low": "pill for fat in blood",
+     "medium": "simvastatin, a cholesterol pill",
+     "reads_up_online": "simvastatin"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   }
+  },
+  "procedure": {
+   "Assessment of anxiety": {
+    "plain": {
+     "low": "questions about feeling worried",
+     "medium": "check for anxiety",
+     "reads_up_online": "anxiety assessment"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Assessment of health and social care needs": {
+    "plain": {
+     "low": "questions about what help’s needed",
+     "medium": "check on health and support",
+     "reads_up_online": "health and social care assessment"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Assessment of substance use": {
+    "plain": {
+     "low": "questions about drinking and drugs",
+     "medium": "alcohol and drug use check",
+     "reads_up_online": "substance use assessment"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Assessment using Alcohol Use Disorders Identification Test - Consumption": {
+    "plain": {
+     "low": "questions about how much drinking",
+     "medium": "drinking habits questionnaire",
+     "reads_up_online": "AUDIT-C alcohol screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Depression screening": {
+    "plain": {
+     "low": "questions about feeling down",
+     "medium": "check for depression",
+     "reads_up_online": "depression screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "Medication reconciliation": {
+    "plain": {
+     "low": "going over the pill list",
+     "medium": "medicine list check",
+     "reads_up_online": "medication reconciliation"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "Patient referral for dental care": {
+    "plain": {
+     "low": "sent to the dentist",
+     "medium": "referral to a dentist",
+     "reads_up_online": "dental referral"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "Screening for drug abuse": {
+    "plain": {
+     "low": "check for problems with drugs",
+     "medium": "check for harmful drug use",
+     "reads_up_online": "drug misuse screening"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": true,
+    "gynecologic": false,
+    "procedure_type": "screening"
+   },
+   "antigen testing for a public health related pathogen, including coronavirus": {
+    "plain": {
+     "low": "test for a contagious bug",
+     "medium": "test for a contagious infection",
+     "reads_up_online": "antigen test for infection"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "other"
+   },
+   "bone replacement graft for ridge preservation - per site": {
+    "plain": {
+     "low": "bone added where tooth was",
+     "medium": "bone graft after tooth removal",
+     "reads_up_online": "ridge preservation bone graft"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "caries risk assessment and documentation, with a finding of high risk": {
+    "plain": {
+     "low": "teeth likely to get holes",
+     "medium": "high chance of cavities",
+     "reads_up_online": "high cavity risk assessment"
+    },
+    "severity": "minor",
+    "memorable": false,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "extraction, erupted tooth or exposed root (elevation and/or forceps removal)": {
+    "plain": {
+     "low": "tooth or root pulled",
+     "medium": "simple tooth or root removal",
+     "reads_up_online": "simple tooth extraction"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "extraction, erupted tooth requiring removal of bone and/or sectioning of tooth, and including elevation of mucoperiosteal flap if indicated": {
+    "plain": {
+     "low": "tooth cut out",
+     "medium": "surgery to remove a tooth",
+     "reads_up_online": "surgical extraction of erupted tooth"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "gingivectomy or gingivoplasty - four or more contiguous teeth or tooth bounded spaces per quadrant": {
+    "plain": {
+     "low": "gums trimmed around several teeth",
+     "medium": "gum reshaping around several teeth",
+     "reads_up_online": "gingivectomy or gingivoplasty"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   },
+   "periodontal maintenance": {
+    "plain": {
+     "low": "follow-up cleaning around the gums",
+     "medium": "cleaning after gum disease treatment",
+     "reads_up_online": "periodontal maintenance cleaning"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": "dental"
+   }
+  },
+  "symptom": {
+   "Cough": {
+    "plain": {
+     "low": "coughing",
+     "medium": "a cough",
+     "reads_up_online": "cough"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Facial Swelling": {
+    "plain": {
+     "low": "puffy face",
+     "medium": "swollen face",
+     "reads_up_online": "facial swelling"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Fever": {
+    "plain": {
+     "low": "feeling hot",
+     "medium": "running a temperature",
+     "reads_up_online": "fever"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Headache": {
+    "plain": {
+     "low": "aching head",
+     "medium": "headache",
+     "reads_up_online": "headache"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Nasal Congestion": {
+    "plain": {
+     "low": "stuffy nose",
+     "medium": "blocked nose",
+     "reads_up_online": "nasal congestion"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Nasal Discharge": {
+    "plain": {
+     "low": "runny nose",
+     "medium": "a dripping nose",
+     "reads_up_online": "nasal discharge"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Pain with Bright Lights": {
+    "plain": {
+     "low": "eyes hurting in bright light",
+     "medium": "pain from bright lights",
+     "reads_up_online": "painful light sensitivity"
+    },
+    "severity": "moderate",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Sinus Pain": {
+    "plain": {
+     "low": "aching around cheeks or forehead",
+     "medium": "sinus pain",
+     "reads_up_online": "sinus pain"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Sore Throat": {
+    "plain": {
+     "low": "a sore throat",
+     "medium": "throat soreness",
+     "reads_up_online": "sore throat"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   }
+  },
+  "vaccine": {
+   "COVID-19, mRNA, LNP-S, PF, 100 mcg/0.5mL dose or 50 mcg/0.25mL dose": {
+    "plain": {
+     "low": "COVID shot",
+     "medium": "COVID-19 vaccine",
+     "reads_up_online": "mRNA COVID-19 vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Influenza, split virus, trivalent, PF": {
+    "plain": {
+     "low": "flu shot",
+     "medium": "flu vaccine",
+     "reads_up_online": "influenza vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   },
+   "Td (adult), 5 Lf tetanus toxoid, preservative free, adsorbed": {
+    "plain": {
+     "low": "shot against lockjaw",
+     "medium": "tetanus and diphtheria shot",
+     "reads_up_online": "adult Td vaccine"
+    },
+    "severity": "minor",
+    "memorable": true,
+    "sensitive": false,
+    "gynecologic": false,
+    "procedure_type": null
+   }
+  }
+ }
+}

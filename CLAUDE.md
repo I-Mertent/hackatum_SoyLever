@@ -39,7 +39,7 @@ modules/
   shared/                 # package `shared`: Pydantic models, PatientResponder protocol,
                           #   TokenCounter, spoiler guard (leaks.py)
   case_generation/        # part 1: Synthea bundle -> ground-truth Case
-  patient_simulation/     # part 2: case -> actor briefing -> LLM patient (empty)
+  patient_simulation/     # part 2: Case -> actor briefing (briefing/); actor LLM next
 data/                     # generated, git-ignored: synthea/, cases/, briefings/
                           #   (paths in modules/shared/src/shared/paths.py)
 frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
@@ -85,9 +85,10 @@ student's notes (right).
 ## Status
 
 - The website runs end to end against a mock patient.
-- Part 1 (case_generation) works. Part 2 is an empty module.
+- Part 1 (case_generation) works. Part 2 has the briefing step (Case -> filled
+  `patient_case.json` via glossary, recall and tables). The actor LLM is not built yet.
 - **Never let the diagnosis reach the actor**: anything written for it goes through
-  `shared.leaks`.
+  `shared.leaks` / `patient_simulation.briefing.Guard`.
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
 - No LLM provider has been chosen yet. Ask before assuming one.
 - Planned changes:
