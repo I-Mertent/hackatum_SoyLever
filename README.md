@@ -18,7 +18,18 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The patient is currently a mock with canned replies.
+Open http://localhost:5173. Without generated briefings or an API key, the patient is
+a mock with canned replies. With both, every new session picks a random case and the
+LLM plays the patient:
+
+```bash
+export OPENAI_API_KEY=... OPENAI_MODEL=gpt-6.2-sol
+uv run generate-cases --patients 10 --seed 1   # see below
+uv run build-glossary && uv run build-briefings
+uv run backend
+```
+
+To talk to a patient in the terminal instead: `uv run chat-patient`.
 
 ## Generating patient cases (Synthea)
 

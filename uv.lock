@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 
 [manifest]
@@ -47,6 +47,7 @@ version = "0.1.0"
 source = { editable = "backend" }
 dependencies = [
     { name = "fastapi" },
+    { name = "patient-simulation" },
     { name = "shared" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -54,6 +55,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
+    { name = "patient-simulation", editable = "modules/patient_simulation" },
     { name = "shared", editable = "modules/shared" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
 ]

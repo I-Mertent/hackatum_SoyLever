@@ -1,8 +1,8 @@
 # patient_simulation
 
-Part 2 of SoyLever: turn a ground-truth case into a simulated patient. So far this
-covers the first half, **case -> actor briefing**. The actor LLM (the
-`PatientResponder` that will replace `MockPatient`) comes next.
+Part 2 of SoyLever: turn a ground-truth case into a simulated patient, in two steps:
+**case -> actor briefing** (`briefing/`, deterministic) and **briefing -> actor**
+(`actor/`, the LLM that plays the patient; a `shared.PatientResponder`).
 
 ## Briefing
 
@@ -46,5 +46,42 @@ Cases are read from `data/cases/`, and the briefings are written to `data/briefi
 listed with reasons in `briefing/model.py` (static cut): non-verbal presentation (chat
 only), family history (not in Synthea), physical exam (student commands), and some
 social history fields that have no source data.
+
+## Actor
+
+```sh
+export OPENAI_API_KEY=... OPENAI_MODEL=gpt-6.2-sol   # or ACTOR_MODEL for the actor only
+uv run chat-patient                                 # first briefing in data/briefings/
+uv run chat-patient data/briefings/<case>.json --dry-run   # show the prompt, no LLM call
+```
+
+`ActorPatient(briefing, forbidden_terms=guard_terms(case))` plays one session. The
+backend uses it for every new session when briefings and an API key are present.
+
+### How a turn works
+
+1. **Compile** (`compile.py`, once per session): the briefing becomes a table of facts,
+   each with an id (`hpi.onset`, `pmh.illnesses_injuries.2`, `D3`) and its tier. List
+   items become one fact each, and a `[if asked about X]` prefix becomes the fact's
+   trigger. The system prompt (`prompt.md` + the facts) is identical on every turn, so
+   OpenAI caches it.
+2. **Ask** (`responder.py`): the request is the system prompt, the conversation as
+   plain text, and a last message with `<encounter_state>` (what was disclosed, which B
+   items and patient prompts are still open, improvised details) and the student's
+   words. The model must call `patient_turn` (strict schema): bookkeeping first,
+   utterance last.
+3. **Check** (`turn.validate`): a C or D fact needs a quote of the student's words that
+   unlock it, D facts need `asked_directly`, no stage directions (chat only), and the
+   spoiler guard (`shared.leaks`, same terms as the briefing). A failing reply is
+   discarded and asked again once, with the errors.
+4. **Fail safe**: a reply that still names the diagnosis is replaced by a neutral line
+   and nothing of it is recorded. Other leftover problems are cleaned and kept in
+   `state.warnings`.
+5. **Apply**: the state is updated and only the utterance is streamed to the student.
+   `ActorPatient.log()` keeps every turn's bookkeeping for grading.
+
+Tokens are recorded per call under `actor_reply` and `actor_retry`.
+`ACTOR_REASONING_EFFORT` (e.g. `low`) trades depth for faster replies; keep it fixed
+for a session, since changing it breaks the prompt cache.
 
 Tests: `uv run --package patient-simulation pytest modules/patient_simulation`.

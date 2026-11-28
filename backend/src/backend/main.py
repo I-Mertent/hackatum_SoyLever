@@ -1,6 +1,7 @@
 """FastAPI app for the patient-simulation website."""
 
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import uvicorn
@@ -8,11 +9,21 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from backend.mock_patient import MOCK_INTAKE, MockPatient
+from backend.patients import new_patient
 from backend.sessions import Session, SessionStore
-from shared import ChatMessage, Notes, PatientIntake, Role
+from shared import ChatMessage, Notes, PatientIntake, Role, TokenCounter
 
-app = FastAPI(title="SoyLever API")
+tokens = TokenCounter()
+"""Token usage of every actor LLM call in this server run (see CLAUDE.md)."""
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    print(tokens.summary())
+
+
+app = FastAPI(title="SoyLever API", lifespan=lifespan)
 store = SessionStore()
 
 
@@ -49,8 +60,9 @@ def _get(session_id: str) -> Session:
 
 @app.post("/api/sessions")
 def create_session() -> SessionOut:
-    # TODO: replace with a generated case + real patient simulation.
-    return _out(store.create(MOCK_INTAKE, MockPatient()))
+    # A random generated case played by the actor, or the mock without briefings/API key.
+    intake, responder = new_patient(tokens)
+    return _out(store.create(intake, responder))
 
 
 @app.get("/api/sessions/{session_id}")

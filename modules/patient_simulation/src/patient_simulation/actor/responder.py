@@ -1,0 +1,214 @@
+"""The actor: an LLM that plays the patient from a briefing.
+
+``ActorPatient`` implements ``shared.PatientResponder``, so the backend can use it in
+place of ``MockPatient``. Each student message is one turn:
+
+1. The request is the system prompt (rules + compiled briefing, identical every turn,
+   so it is cached), the conversation so far as plain text, and a last user message
+   with the ``<encounter_state>`` block and the student's words.
+2. The model must call ``patient_turn`` (forced, strict schema).
+3. ``turn.validate`` checks the reply, including the spoiler guard (``shared.leaks``).
+   A failing reply is discarded and the turn is asked again once, with the errors.
+4. A reply that still names the diagnosis is replaced by a neutral line. Other
+   leftover problems are cleaned up and logged in ``state.warnings``.
+5. The state is updated and only the utterance is streamed to the student.
+
+Needs ``OPENAI_API_KEY`` and ``ACTOR_MODEL`` or ``OPENAI_MODEL`` (e.g. ``gpt-6.2-sol``).
+Optional: ``ACTOR_REASONING_EFFORT`` (e.g. ``low`` for faster replies).
+"""
+
+import asyncio
+import hashlib
+import json
+import os
+import re
+from collections.abc import AsyncIterator
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from shared import Case, ChatMessage, Role, TokenCounter
+
+from patient_simulation.actor.compile import compile_briefing, render_system_prompt
+from patient_simulation.actor.turn import (
+    STAGE_DIRECTION,
+    TOOL,
+    TOOL_CHOICE,
+    TOOL_NAME,
+    EncounterState,
+    apply,
+    leak_errors,
+    render_state,
+    validate,
+)
+
+MAX_RETRIES = 1
+FALLBACK_UTTERANCE = "Sorry, I lost my train of thought there. Could you ask me that again?"
+
+
+def guard_terms(case: Case, glossary=None) -> list[str]:
+    """The diagnosis terms the actor must never say (same guard as the briefing)."""
+    from patient_simulation.briefing import Glossary, Guard
+
+    return Guard(case, glossary or Glossary.load()).terms
+
+
+@dataclass
+class TurnRecord:
+    """One turn, for the session log and for grading."""
+
+    student: str
+    reply: dict[str, Any]
+    """The accepted ``patient_turn`` output (after any cleanup)."""
+    attempts: int
+    errors: list[str]
+    """Rule checks that still failed after the retries (empty if the reply was clean)."""
+    fallback: bool
+    """True if the reply was replaced by ``FALLBACK_UTTERANCE``."""
+
+
+class ActorPatient:
+    def __init__(
+        self,
+        briefing: Any,
+        *,
+        client: Any = None,
+        model: str | None = None,
+        tokens: TokenCounter | None = None,
+        forbidden_terms: list[str] | tuple[str, ...] = (),
+        reasoning_effort: str | None = None,
+        max_retries: int = MAX_RETRIES,
+    ) -> None:
+        """``briefing``: a ``Briefing``, its ``dump()`` or a dict in the template shape.
+        ``forbidden_terms``: use ``guard_terms(case)``; without them, leaks are not checked."""
+        self.case = compile_briefing(briefing)
+        self.system_prompt = render_system_prompt(self.case)
+        self.model = model or os.environ.get("ACTOR_MODEL") or os.environ.get("OPENAI_MODEL")
+        if not self.model:
+            raise RuntimeError("Set ACTOR_MODEL or OPENAI_MODEL (e.g. gpt-6.2-sol).")
+        if client is None:
+            from openai import AsyncOpenAI
+
+            client = AsyncOpenAI()
+        self.client = client
+        self.tokens = tokens if tokens is not None else TokenCounter()
+        self.forbidden = list(forbidden_terms)
+        self.reasoning_effort = reasoning_effort or os.environ.get("ACTOR_REASONING_EFFORT")
+        self.max_retries = max_retries
+        self.state = EncounterState()
+        self.turns: list[TurnRecord] = []
+        # Same briefing -> same prompt -> same key, so sessions of one case share a cache.
+        self.cache_key = "actor-" + hashlib.sha256(self.system_prompt.encode()).hexdigest()[:16]
+        self._lock = asyncio.Lock()
+
+    # --- PatientResponder ---------------------------------------------------------------
+
+    async def reply(self, history: list[ChatMessage]) -> AsyncIterator[str]:
+        # The whole utterance is checked before anything is shown, so it arrives as one
+        # chunk; streaming partial text would show the student rejected replies.
+        yield await self.respond(history)
+
+    # --- One turn -----------------------------------------------------------------------
+
+    def input_items(self, history: list[ChatMessage], note: str | None = None) -> list[dict]:
+        """The Responses API ``input`` for this turn."""
+        if not history or history[-1].role != Role.STUDENT:
+            raise ValueError("history must end with the student's message")
+        *earlier, latest = history
+        items = [{"role": "developer", "content": self.system_prompt}]
+        items += [{"role": "user" if m.role == Role.STUDENT else "assistant",
+                   "content": m.content} for m in earlier]
+        content = (f"{render_state(self.case, self.state)}\n\n"
+                   f"<student>\n{latest.content}\n</student>")
+        if note:
+            content += f"\n\n<validator>\n{note}\n</validator>"
+        items.append({"role": "user", "content": content})
+        return items
+
+    async def respond(self, history: list[ChatMessage]) -> str:
+        async with self._lock:  # one turn at a time: the state is shared
+            students = [m.content for m in history if m.role == Role.STUDENT]
+            note: str | None = None
+            out: dict[str, Any] = {}
+            errs: list[str] = []
+            attempts = 0
+            for attempt in range(self.max_retries + 1):
+                attempts += 1
+                step = "actor_reply" if attempt == 0 else "actor_retry"
+                out = await self._call(self.input_items(history, note), step)
+                errs = validate(out, self.case, self.state, students, self.forbidden)
+                if not errs:
+                    break
+                note = ("Your previous reply was discarded and not shown to the student:\n- "
+                        + "\n- ".join(errs) + "\nRedo this turn following the rules above.")
+            fallback = False
+            if errs:
+                if leak_errors(out, self.forbidden):
+                    out, fallback = self._fallback(out), True
+                else:
+                    out = self._clean(out)
+                self.state.warnings.append((self.state.turn + 1, errs))
+            apply(out, self.state)
+            self.turns.append(TurnRecord(history[-1].content, out, attempts, errs, fallback))
+            return out["utterance"].strip()
+
+    async def _call(self, items: list[dict], step: str) -> dict[str, Any]:
+        extra = {"reasoning": {"effort": self.reasoning_effort}} if self.reasoning_effort else {}
+        response = await self.client.responses.create(
+            model=self.model,
+            # In a developer message, not `instructions`: top-level instructions are put
+            # after the input and are never cached (GPT-6.2 and later).
+            input=items,
+            tools=[TOOL],
+            tool_choice=TOOL_CHOICE,
+            parallel_tool_calls=False,
+            prompt_cache_key=self.cache_key,
+            **extra,
+        )
+        self._record(step, response)
+        for item in response.output:
+            if getattr(item, "type", None) == "function_call" and item.name == TOOL_NAME:
+                return json.loads(item.arguments)
+        raise RuntimeError(f"the actor model did not call {TOOL_NAME}")
+
+    def _record(self, step: str, response: Any) -> None:
+        if (usage := getattr(response, "usage", None)) is None:
+            return
+        self.tokens.add(
+            step,
+            input_tokens=usage.input_tokens or 0,
+            output_tokens=usage.output_tokens or 0,
+            cached_input_tokens=getattr(usage.input_tokens_details, "cached_tokens", 0) or 0,
+            reasoning_tokens=getattr(usage.output_tokens_details, "reasoning_tokens", 0) or 0,
+        )
+
+    def _fallback(self, out: dict[str, Any]) -> dict[str, Any]:
+        """Nothing of a leaking reply is shown or recorded."""
+        return {**out, "disclose": [], "prompts_done": [], "improvised": [],
+                "stage": self.state.stage, "encounter_over": False,
+                "utterance": FALLBACK_UTTERANCE}
+
+    def _clean(self, out: dict[str, Any]) -> dict[str, Any]:
+        """Keep a reply that still breaks a minor rule, minus what cannot be recorded."""
+        known = {f.id for f in self.case.facts}
+        prompts = {p.id for p in self.case.prompts}
+        utterance = STAGE_DIRECTION.sub("", _strip_directions(out.get("utterance", ""))).strip()
+        return {
+            **out,
+            "disclose": [d for d in out.get("disclose", []) if d.get("id") in known],
+            "prompts_done": [p for p in out.get("prompts_done", []) if p in prompts],
+            "stage": out.get("stage") if out.get("stage") in self.case.stage_ids
+            else self.state.stage,
+            "utterance": " ".join(utterance.split()) or FALLBACK_UTTERANCE,
+        }
+
+    # --- Log --------------------------------------------------------------------------
+
+    def log(self) -> dict[str, Any]:
+        """Everything a grader needs: per-turn bookkeeping and the final state."""
+        return {"model": self.model, "state": asdict(self.state),
+                "turns": [asdict(t) for t in self.turns]}
+
+
+def _strip_directions(text: str) -> str:
+    """Remove "*sighs*", "(looks away)" and "[pauses]" with their contents."""
+    return re.sub(r"\*[^*]*\*|\([^)]*\)|\[[^\]]*\]", " ", text)

@@ -22,6 +22,7 @@ shared = { workspace = true }
 [project.scripts]
 build-glossary = "patient_simulation.briefing.glossary:main"
 build-briefings = "patient_simulation.briefing.pipeline:main"
+chat-patient = "patient_simulation.actor.cli:main"
 
 [dependency-groups]
 dev = [
