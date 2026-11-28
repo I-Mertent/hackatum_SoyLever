@@ -1,4 +1,4 @@
-import { HeartPulse, LoaderCircle, UserRoundPlus } from 'lucide-react'
+import { LoaderCircle, UserRoundPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ApiError, createSession, getSession, type Session } from './api'
 import { ChatTile } from './components/ChatTile'
@@ -41,11 +41,9 @@ export default function App() {
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-6 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
-          <div className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 text-white shadow-sm">
-            <HeartPulse className="size-5" strokeWidth={2.2} />
-          </div>
+          <img src="/favicon.svg" alt="" className="size-9 rounded-full shadow-sm" />
           <div>
-            <h1 className="text-[15px] font-semibold leading-tight tracking-tight text-slate-900">SoyLever</h1>
+            <h1 className="text-[15px] font-semibold leading-tight tracking-tight text-slate-900">PatientZero</h1>
             <p className="text-xs text-slate-500">Patient Encounter Simulator</p>
           </div>
         </div>
