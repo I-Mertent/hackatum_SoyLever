@@ -82,6 +82,7 @@ def new_patient(
         try:
             actor = ActorPatient(
                 loaded.briefing, client=client, tokens=tokens,
+                character=loaded.case.character,
                 forbidden_terms=Guard(loaded.case, _glossary()).terms,
             )
         except UnplayableCase as e:

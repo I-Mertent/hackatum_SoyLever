@@ -2,7 +2,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from shared import Openness, Sex, TokenCounter
+from shared import Sex, TokenCounter, TrustTrait
 
 from patient_simulation.briefing import (
     BriefingLeak,
@@ -144,7 +144,7 @@ def test_social_history_and_privacy(case, glossary):
     hidden = dump["disclosure"]["D_hidden_until_asked_directly"]
     assert "[if asked about drugs] has used drugs now and then" in hidden
 
-    case.character.openness = Openness.GUARDED
+    case.character.trust = TrustTrait.WARY
     guarded = build_briefing(case, glossary).briefing.dump()
     assert "stressors" not in guarded["social_history"]
     assert any("stressed" in h for h in guarded["disclosure"]["D_hidden_until_asked_directly"])

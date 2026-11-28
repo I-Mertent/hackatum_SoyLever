@@ -1,7 +1,6 @@
 """Data models and interfaces shared by all SoyLever modules."""
 
 from shared.case import (
-    Attitude,
     Case,
     Character,
     Event,
@@ -13,14 +12,17 @@ from shared.case import (
     Lifestyle,
     Measurement,
     Medication,
-    Openness,
     PastCondition,
     PresentIllness,
     Profile,
     SelfTreatment,
     Symptom,
     Talkativeness,
-    Worry,
+    TensionTrait,
+    MoodTrait,
+    TrustTrait,
+    ShameTrait,
+    DominanceTrait,
 )
 from shared.leaks import find_leaks, forbidden_terms
 from shared.models import (
@@ -38,7 +40,6 @@ from shared.usage import StepUsage, TokenCounter
 
 __all__ = [
     "VITAL_NAMES",
-    "Attitude",
     "Case",
     "Character",
     "ChatMessage",
@@ -52,7 +53,6 @@ __all__ = [
     "Measurement",
     "Medication",
     "Notes",
-    "Openness",
     "PastCondition",
     "PatientIntake",
     "PatientResponder",
@@ -67,7 +67,11 @@ __all__ = [
     "TokenCounter",
     "VitalCheck",
     "VitalKind",
-    "Worry",
+    "TensionTrait",
+    "MoodTrait",
+    "TrustTrait",
+    "ShameTrait",
+    "DominanceTrait",
     "find_leaks",
     "forbidden_terms",
 ]

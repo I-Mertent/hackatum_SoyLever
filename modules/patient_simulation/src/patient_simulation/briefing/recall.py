@@ -21,7 +21,7 @@ from shared import (
     Illness,
     Medication,
     Symptom,
-    Worry,
+    TensionTrait,
 )
 
 from patient_simulation.briefing.glossary import Glossary, Kind
@@ -107,7 +107,7 @@ def recall(case: Case, glossary: Glossary, seed: int = 1) -> Memory:
     today = case.visit_date
     character = case.character
     factor = 1.0
-    if character.worry in (Worry.ANXIOUS, Worry.HYPOCHONDRIAC):
+    if character.tension in (TensionTrait.ANXIOUS, TensionTrait.HYPOCHONDRIAC):
         factor *= WORRIED_FACTOR
     if character.health_knowledge == HealthKnowledge.LOW:
         factor *= LOW_KNOWLEDGE_FACTOR

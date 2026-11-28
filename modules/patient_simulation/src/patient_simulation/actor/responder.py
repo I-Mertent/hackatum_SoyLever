@@ -3,6 +3,9 @@
 ``ActorPatient`` implements ``shared.PatientResponder``; the backend creates one per
 session. Each student message is one turn:
 
+0. The appraiser (``appraise.py``, a separate small call) judges how the patient took
+   the student's message; ``emotion.update`` weights that by the character and updates
+   the feelings, which the actor sees as words in ``<encounter_state>``.
 1. The request is the system prompt (rules + compiled briefing, identical every turn,
    so it is cached), the conversation so far as plain text, and a last user message
    with the ``<encounter_state>`` block and the student's words.
@@ -14,7 +17,8 @@ session. Each student message is one turn:
 5. The state is updated and only the utterance is streamed to the student.
 
 Needs ``OPENAI_API_KEY`` and ``ACTOR_MODEL`` or ``OPENAI_MODEL`` (e.g. ``gpt-6.2-sol``).
-Optional: ``ACTOR_REASONING_EFFORT`` (e.g. ``low`` for faster replies).
+Optional: ``ACTOR_REASONING_EFFORT`` (e.g. ``low`` for faster replies), and the
+appraiser's ``APPRAISER_MODEL`` and ``APPRAISER_REASONING_EFFORT``.
 """
 
 import asyncio
@@ -26,7 +30,10 @@ from collections.abc import AsyncIterator
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from shared import Case, ChatMessage, Role, TokenCounter, VitalKind
+from shared import Case, Character, ChatMessage, Role, TokenCounter, VitalKind
+
+from patient_simulation.actor import emotion
+from patient_simulation.actor.appraise import Appraiser, appraiser_model, record_usage
 
 from patient_simulation.actor.compile import compile_briefing, render_system_prompt
 from patient_simulation.actor.turn import (
@@ -65,6 +72,10 @@ class TurnRecord:
     """Rule checks that still failed after the retries (empty if the reply was clean)."""
     fallback: bool
     """True if the reply was replaced by ``FALLBACK_UTTERANCE``."""
+    appraisal: dict[str, int] | None = None
+    """How the appraiser read the student's message: -1/0/+1 per axis."""
+    feelings: dict[str, float] | None = None
+    """The feelings after the appraisal (``emotion.scores``)."""
 
 
 class ActorPatient:
@@ -75,12 +86,15 @@ class ActorPatient:
         client: Any = None,
         model: str | None = None,
         tokens: TokenCounter | None = None,
+        character: Character | None = None,
         forbidden_terms: list[str] | tuple[str, ...] = (),
         reasoning_effort: str | None = None,
         max_retries: int = MAX_RETRIES,
     ) -> None:
         """``briefing``: a ``Briefing``, its ``dump()`` or a dict in the template shape.
-        ``forbidden_terms``: use ``guard_terms(case)``; without them, leaks are not checked."""
+        ``forbidden_terms``: use ``guard_terms(case)``; without them, leaks are not checked.
+        ``character``: ``case.character`` (no clinical facts); sets how the patient's
+        feelings start and move. Without it, neutral dispositions are used."""
         self.case = compile_briefing(briefing)
         self.system_prompt = render_system_prompt(self.case)
         self.model = model or os.environ.get("ACTOR_MODEL") or os.environ.get("OPENAI_MODEL")
@@ -95,7 +109,13 @@ class ActorPatient:
         self.forbidden = list(forbidden_terms)
         self.reasoning_effort = reasoning_effort or os.environ.get("ACTOR_REASONING_EFFORT")
         self.max_retries = max_retries
-        self.state = EncounterState()
+        self.character = character
+        self.state = EncounterState(feelings=emotion.initial(character))
+        self.appraiser = Appraiser(
+            self.case, client=client, model=appraiser_model(self.model), tokens=self.tokens,
+            forbidden_terms=self.forbidden,
+            reasoning_effort=os.environ.get("APPRAISER_REASONING_EFFORT"),
+        )
         self.turns: list[TurnRecord] = []
         # Same briefing -> same prompt -> same key, so sessions of one case share a cache.
         self.cache_key = "actor-" + hashlib.sha256(self.system_prompt.encode()).hexdigest()[:16]
@@ -135,6 +155,7 @@ class ActorPatient:
             students = [m.content for m in history if m.role == Role.STUDENT]
             # Checks that arrive while this turn runs stay "just now" for the next one.
             new_exams = [e for e in self.state.examinations if e.reacted_in is None]
+            appraisal = await self._appraise(history)
             note: str | None = None
             out: dict[str, Any] = {}
             errs: list[str] = []
@@ -158,8 +179,26 @@ class ActorPatient:
             apply(out, self.state)
             for e in new_exams:
                 e.reacted_in = self.state.turn
-            self.turns.append(TurnRecord(history[-1].content, out, attempts, errs, fallback))
+            self.turns.append(TurnRecord(
+                history[-1].content, out, attempts, errs, fallback,
+                appraisal={a.value: d for a, d in appraisal.items()},
+                feelings=emotion.scores(self.state.feelings),
+            ))
             return out["utterance"].strip()
+
+    async def _appraise(self, history: list[ChatMessage]) -> emotion.Appraisal:
+        """Judge the student's latest message and move the feelings. The actor's retries
+        reuse this result."""
+        judgement = await self.appraiser.judge(
+            history, emotion.describe(self.state.feelings),
+            cache_key=self.cache_key.replace("actor-", "appraise-", 1))
+        if judgement.warning:
+            self.state.warnings.append((self.state.turn + 1, [judgement.warning]))
+        self.state.feelings_before = self.state.feelings
+        self.state.feelings = emotion.update(self.state.feelings, judgement.appraisal,
+                                             self.character)
+        self.state.last_reason = judgement.reason
+        return judgement.appraisal
 
     async def _call(self, items: list[dict], step: str) -> dict[str, Any]:
         extra = {"reasoning": {"effort": self.reasoning_effort}} if self.reasoning_effort else {}
@@ -181,15 +220,7 @@ class ActorPatient:
         raise RuntimeError(f"the actor model did not call {TOOL_NAME}")
 
     def _record(self, step: str, response: Any) -> None:
-        if (usage := getattr(response, "usage", None)) is None:
-            return
-        self.tokens.add(
-            step,
-            input_tokens=usage.input_tokens or 0,
-            output_tokens=usage.output_tokens or 0,
-            cached_input_tokens=getattr(usage.input_tokens_details, "cached_tokens", 0) or 0,
-            reasoning_tokens=getattr(usage.output_tokens_details, "reasoning_tokens", 0) or 0,
-        )
+        record_usage(self.tokens, step, response)
 
     def _fallback(self, out: dict[str, Any]) -> dict[str, Any]:
         """Nothing of a leaking reply is shown or recorded."""
@@ -212,6 +243,16 @@ class ActorPatient:
         }
 
     # --- Log --------------------------------------------------------------------------
+
+    def feelings_line(self) -> str:
+        """The feelings after the latest turn and how much they moved, for the console."""
+        now = self.state.feelings
+        before = self.state.feelings_before or now
+        parts = []
+        for axis in emotion.Axis:
+            delta = now[axis] - before[axis]
+            parts.append(f"{axis.value} {now[axis]:+.2f}" + (f" ({delta:+.2f})" if delta else ""))
+        return "[feelings] " + "  ".join(parts)
 
     def log(self) -> dict[str, Any]:
         """Everything a grader needs: per-turn bookkeeping and the final state."""

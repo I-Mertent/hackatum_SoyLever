@@ -5,7 +5,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from shared import ChatMessage, PatientResponder, Role, TokenCounter, VitalKind
+from shared import ChatMessage, PatientResponder, Role, TensionTrait, TokenCounter, TrustTrait, VitalKind
 
 from patient_simulation.actor import (
     ActorPatient,
@@ -14,6 +14,7 @@ from patient_simulation.actor import (
     guard_terms,
     render_system_prompt,
 )
+from patient_simulation.actor.emotion import Axis
 from patient_simulation.actor.responder import FALLBACK_UTTERANCE
 from patient_simulation.actor.turn import TOOL, EncounterState, validate
 from patient_simulation.briefing import build_briefing
@@ -37,19 +38,35 @@ def reply(utterance, disclose=(), stage="S0", **extra):
             "utterance": utterance, **extra}
 
 
-class FakeResponses:
-    """Returns the scripted ``patient_turn`` replies in order and records each request."""
+def appraisal(reason="Just a routine question.", **moves):
+    """An ``appraise_turn`` reply; every axis not in ``moves`` is no_change."""
+    out = {"reason": reason, "tension": "no_change", "mood": "no_change",
+           "trust": "no_change", "shame": "no_change", "dominance": "no_change"}
+    return {**out, **moves}
 
-    def __init__(self, replies):
+
+class FakeResponses:
+    """Answers by tool: the scripted ``patient_turn`` replies in order (``requests``), and
+    the scripted ``appraise_turn`` replies (``appraisal_requests``; no change once they
+    run out). Records each request."""
+
+    def __init__(self, replies, appraisals=()):
         self.replies, self.requests = list(replies), []
+        self.appraisals, self.appraisal_requests = list(appraisals), []
 
     async def create(self, **kwargs):
-        self.requests.append(kwargs)
-        out = self.replies[len(self.requests) - 1]
+        name = kwargs["tool_choice"]["name"]
+        if name == "appraise_turn":
+            self.appraisal_requests.append(kwargs)
+            i = len(self.appraisal_requests) - 1
+            out = self.appraisals[i] if i < len(self.appraisals) else appraisal()
+        else:
+            self.requests.append(kwargs)
+            out = self.replies[len(self.requests) - 1]
         return SimpleNamespace(
             output=[SimpleNamespace(type="reasoning"),
-                    SimpleNamespace(type="function_call", name="patient_turn",
-                                    arguments=json.dumps(out))],
+                    SimpleNamespace(type="function_call", name=name,
+                                    arguments=out if isinstance(out, str) else json.dumps(out))],
             usage=SimpleNamespace(
                 input_tokens=5000, output_tokens=120,
                 input_tokens_details=SimpleNamespace(cached_tokens=4800),
@@ -57,10 +74,11 @@ class FakeResponses:
         )
 
 
-def actor_with(briefing, replies, terms=(), tokens=None):
-    responses = FakeResponses(replies)
+def actor_with(briefing, replies, terms=(), tokens=None, appraisals=(), character=None):
+    responses = FakeResponses(replies, appraisals)
     actor = ActorPatient(briefing, client=SimpleNamespace(responses=responses),
-                         model="test-model", tokens=tokens, forbidden_terms=terms)
+                         model="test-model", tokens=tokens, forbidden_terms=terms,
+                         character=character)
     return actor, responses
 
 
@@ -263,3 +281,77 @@ def test_minor_leftover_problems_are_cleaned(briefing, terms):
     assert asyncio.run(actor.respond(student("Anything else?"))) == "Not really."
     assert actor.state.stage == "S0"
     assert actor.state.warnings and not actor.turns[-1].fallback
+
+
+# --- Feelings ---------------------------------------------------------------------------
+
+
+def state_text(request):
+    content = request["input"][-1]["content"]
+    return content[content.index("<encounter_state>"):content.index("</encounter_state>")]
+
+
+def test_appraisal_runs_first_and_moves_the_feelings(briefing, terms, case):
+    tokens = TokenCounter()
+    case.character.trust = TrustTrait.DISTRUSTFUL
+    case.character.tension = TensionTrait.ANXIOUS
+    actor, responses = actor_with(
+        briefing, [reply("Fine. Whatever.")], terms, tokens,
+        appraisals=[appraisal("They brushed off my worry.", trust="more_guarded",
+                              tension="more_anxious")],
+        character=case.character,
+    )
+    before = actor.state.feelings[Axis.TRUST]
+    asyncio.run(actor.respond(student("It's nothing, stop worrying.")))
+
+    # distrustful: one bad message costs 1.5 * STEP of trust
+    assert actor.state.feelings[Axis.TRUST] == pytest.approx(min(2.0, before + 0.75))
+    assert tokens.steps["appraise"].calls == 1
+    assert tokens.steps["actor_reply"].calls == 1
+    # the actor sees the updated labels and the reason, never a number
+    state = state_text(responses.requests[0])
+    assert "How you feel right now:" in state
+    assert "tension: very anxious (was anxious)" in state
+    assert "What just affected you: They brushed off my worry." in state
+    feelings_line = next(line for line in state.splitlines() if line.startswith("How you feel"))
+    assert not any(ch.isdigit() for ch in feelings_line)
+    assert actor.turns[-1].appraisal == {"tension": 1, "mood": 0, "trust": 1, "shame": 0,
+                                         "dominance": 0}
+    assert actor.turns[-1].feelings["tension"] == 1.5  # anxious: 1.0 + 1.0 * STEP
+
+
+def test_appraiser_sees_no_case_facts(briefing, terms):
+    actor, responses = actor_with(briefing, [reply("Okay.")], terms)
+    asyncio.run(actor.respond(student("Hello")))
+    request = responses.appraisal_requests[0]
+    assert request["tool_choice"] == {"type": "function", "name": "appraise_turn"}
+    system = request["input"][0]["content"]
+    assert "<case_facts>" not in system and "sinusitis" not in system.lower()
+    assert "<patient_feels>" in request["input"][-1]["content"]
+    assert request["prompt_cache_key"] != actor.cache_key
+
+
+def test_retries_reuse_the_appraisal(briefing, terms):
+    actor, responses = actor_with(briefing, [reply("*sighs* It hurts."), reply("It hurts.")],
+                                  terms, appraisals=[appraisal(mood="lower")])
+    asyncio.run(actor.respond(student("How does it feel?")))
+    assert len(responses.requests) == 2 and len(responses.appraisal_requests) == 1
+    assert actor.state.feelings[Axis.MOOD] == pytest.approx(0.375)  # even: 0 + 0.75 * 0.5
+
+
+def test_unusable_appraisal_counts_as_no_change(briefing, terms):
+    actor, _ = actor_with(briefing, [reply("Okay.")], terms, appraisals=["not json"])
+    start = dict(actor.state.feelings)
+    asyncio.run(actor.respond(student("Hello")))
+    assert actor.state.feelings == start
+    assert any("appraisal unusable" in e for _, errs in actor.state.warnings for e in errs)
+
+
+def test_appraisal_reason_naming_the_diagnosis_is_dropped(briefing, terms):
+    actor, responses = actor_with(
+        briefing, [reply("Okay.")], terms,
+        appraisals=[appraisal("They think it's sinusitis.", tension="more_anxious")])
+    asyncio.run(actor.respond(student("Hello")))
+    assert actor.state.last_reason is None
+    assert "sinusitis" not in responses.requests[0]["input"][-1]["content"].lower()
+    assert actor.state.feelings[Axis.TENSION] > 0  # the judgement itself still counts

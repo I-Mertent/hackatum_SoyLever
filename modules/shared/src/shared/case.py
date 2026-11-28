@@ -95,22 +95,49 @@ class Talkativeness(StrEnum):
     CHATTY = "chatty"
 
 
-class Worry(StrEnum):
+# One disposition per emotion axis (see patient_simulation.actor.emotion): the start
+# value of the axis and how easily it moves in each direction.
+
+
+class TensionTrait(StrEnum):
+    """Tension: calm <-> anxious."""
+
     CALM = "calm"
     CONCERNED = "concerned"
     ANXIOUS = "anxious"
     HYPOCHONDRIAC = "hypochondriac"
 
 
-class Openness(StrEnum):
-    OPEN = "open"
-    GUARDED = "guarded"
+class MoodTrait(StrEnum):
+    """Mood: upbeat <-> low."""
+
+    CHEERFUL = "cheerful"
+    EVEN = "even"
+    LOW = "low"
 
 
-class Attitude(StrEnum):
+class TrustTrait(StrEnum):
+    """Trust: open <-> guarded."""
+
     TRUSTING = "trusting"
-    SKEPTICAL = "skeptical"
-    DEMANDING = "demanding"
+    WARY = "wary"
+    DISTRUSTFUL = "distrustful"
+
+
+class ShameTrait(StrEnum):
+    """Shame: at ease <-> exposed."""
+
+    UNBOTHERED = "unbothered"
+    PRIVATE = "private"
+    EASILY_EMBARRASSED = "easily embarrassed"
+
+
+class DominanceTrait(StrEnum):
+    """Dominance: deferent <-> assertive."""
+
+    DEFERENT = "deferent"
+    COOPERATIVE = "cooperative"
+    ASSERTIVE = "assertive"
 
 
 class HealthKnowledge(StrEnum):
@@ -121,10 +148,12 @@ class HealthKnowledge(StrEnum):
 
 class Character(BaseModel):
     talkativeness: Talkativeness
-    worry: Worry
-    openness: Openness
-    attitude: Attitude
     health_knowledge: HealthKnowledge
+    tension: TensionTrait
+    mood: MoodTrait
+    trust: TrustTrait
+    shame: ShameTrait
+    dominance: DominanceTrait
 
 
 class Lifestyle(BaseModel):

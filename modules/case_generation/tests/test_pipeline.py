@@ -1,7 +1,16 @@
 import random
 from datetime import date
 
-from shared import VITAL_NAMES, Character, Findings, Illness, Measurement, Symptom, Worry
+from shared import (
+    VITAL_NAMES,
+    Character,
+    Findings,
+    Illness,
+    Measurement,
+    MoodTrait,
+    Symptom,
+    TensionTrait,
+)
 
 from case_generation.anchor import candidate_visits, cut_off
 from case_generation.character import draw_character
@@ -118,9 +127,16 @@ def test_character_is_seeded_and_biased():
     a = draw_character(random.Random("s"), anxious, [])
     b = draw_character(random.Random("s"), anxious, [])
     assert a == b
-    draws = [draw_character(random.Random(i), anxious, []).worry for i in range(400)]
-    worried = sum(w in (Worry.ANXIOUS, Worry.HYPOCHONDRIAC) for w in draws)
+    draws = [draw_character(random.Random(i), anxious, []).tension for i in range(400)]
+    worried = sum(w in (TensionTrait.ANXIOUS, TensionTrait.HYPOCHONDRIAC) for w in draws)
     assert worried > 400 * 0.6  # uniform would be ~50 %; bias gives 6/8 = 75 %
+
+
+def test_low_mood_survey_biases_mood():
+    low = Findings(survey={"Patient Health Questionnaire 2 item (PHQ-2) total score "
+                           "[Reported]": "4"})
+    draws = [draw_character(random.Random(i), low, []).mood for i in range(400)]
+    assert sum(m == MoodTrait.LOW for m in draws) > 400 * 0.45  # uniform 33 %, bias 60 %
 
 
 def test_main_symptoms_are_validated():
@@ -253,8 +269,7 @@ def test_openai_calls_record_tokens():
     response.output_parsed = _present_fill(quality="dull ache")
     illness = Illness(name="Acute bronchitis", snomed_code="10509002", onset=date(2018, 1, 10))
     present = llm.describe_present_illness(
-        illness, [], Character(talkativeness="normal", worry="calm", openness="open",
-                               attitude="trusting", health_knowledge="low"),
+        illness, [], Character(talkativeness="normal", health_knowledge="low", tension="calm", mood="even", trust="trusting", shame="unbothered", dominance="cooperative"),
         Profile(name="A", age=30, sex=Sex.FEMALE),
     )
     assert present.quality == "dull ache"

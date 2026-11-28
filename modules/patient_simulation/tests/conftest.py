@@ -106,8 +106,8 @@ def case() -> Case:
             lifestyle=Lifestyle(diet="lots of takeaway", exercise="walks the dog daily",
                                 sleep="sleeps about 6 hours", hobbies=["fishing"]),
         ),
-        character=Character(talkativeness="chatty", worry="calm", openness="open",
-                            attitude="trusting", health_knowledge="medium"),
+        character=Character(talkativeness="chatty", health_knowledge="medium",
+                            tension="calm", mood="even", trust="trusting", shame="unbothered", dominance="cooperative"),
         history=History(
             past_conditions=[
                 PastCondition(name=SINUSITIS, onset=date(2018, 2, 1), end=date(2018, 2, 20)),

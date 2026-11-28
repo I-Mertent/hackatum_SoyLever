@@ -12,6 +12,7 @@ from typing import Any
 
 from shared import VitalKind, find_leaks
 
+from patient_simulation.actor import emotion
 from patient_simulation.actor.compile import CompiledCase
 
 TOOL_NAME = "patient_turn"
@@ -131,6 +132,12 @@ class EncounterState:
     warnings: list[tuple[int, list[str]]] = field(default_factory=list)
     """Rule checks that still failed after the retries, per turn."""
     over: bool = False
+    feelings: emotion.Feelings = field(default_factory=lambda: emotion.initial(None))
+    """The five emotion axes, as floats; the actor only ever sees their labels."""
+    feelings_before: emotion.Feelings | None = None
+    """The feelings before the latest student message, to show what changed."""
+    last_reason: str | None = None
+    """The appraiser's one-line reading of the latest student message."""
 
 
 def render_state(c: CompiledCase, state: EncounterState) -> str:
@@ -142,7 +149,10 @@ def render_state(c: CompiledCase, state: EncounterState) -> str:
         "Disclosed so far: " + (", ".join(state.revealed) or "nothing yet"),
         "B items not yet volunteered: " + (", ".join(pending_b) or "none"),
         "Patient prompts not yet done: " + (", ".join(pending_p) or "none"),
+        "How you feel right now: " + emotion.describe(state.feelings, state.feelings_before),
     ]
+    if state.last_reason:
+        lines.append(f"What just affected you: {state.last_reason}")
     if state.improvised:
         lines.append("Details you improvised earlier (stay consistent):")
         lines += [f"- {fact}" for _, fact in state.improvised]

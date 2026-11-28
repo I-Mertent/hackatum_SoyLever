@@ -94,6 +94,8 @@ async def send_message(session_id: str, body: MessageIn) -> StreamingResponse:
             reply = "".join(parts).strip()
             if reply:
                 session.messages.append(ChatMessage(role=Role.PATIENT, content=reply))
+            if feelings_line := getattr(session.responder, "feelings_line", None):
+                print(feelings_line(), flush=True)
 
     return StreamingResponse(stream(), media_type="text/plain; charset=utf-8")
 

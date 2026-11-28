@@ -11,13 +11,16 @@ instead of their section, tagged with the topic that unlocks them.
 from dataclasses import dataclass, field
 
 from shared import (
-    Attitude,
     Case,
-    Openness,
+    Character,
+    DominanceTrait,
+    MoodTrait,
     Sex,
+    ShameTrait,
     Symptom,
     Talkativeness,
-    Worry,
+    TensionTrait,
+    TrustTrait,
 )
 
 from patient_simulation.briefing import wording
@@ -49,7 +52,7 @@ class Context:
 
     @property
     def guarded(self) -> bool:
-        return self.case.character.openness == Openness.GUARDED
+        return self.case.character.trust in (TrustTrait.WARY, TrustTrait.DISTRUSTFUL)
 
     def entry(self, kind: Kind, term: str) -> Entry | None:
         entry = self.glossary.get(kind, term)
@@ -97,16 +100,31 @@ def short_title(ctx: Context) -> str | None:
     return f"{p.age}-year-old {_PERSON[p.sex]} with {entry.plain.medium}"
 
 
-_AFFECT = {
-    Worry.CALM: "calm and matter-of-fact",
-    Worry.CONCERNED: "a little worried",
-    Worry.ANXIOUS: "anxious; keeps coming back to whether it is serious",
-    Worry.HYPOCHONDRIAC: "very worried, half convinced it is something bad",
+_TENSION_AFFECT = {
+    TensionTrait.CALM: "calm and matter-of-fact",
+    TensionTrait.CONCERNED: "a little worried",
+    TensionTrait.ANXIOUS: "anxious by nature; tends to come back to whether it is serious",
+    TensionTrait.HYPOCHONDRIAC: "a worrier, quick to fear it is something bad",
 }
-_ATTITUDE_AFFECT = {
-    Attitude.TRUSTING: "trusts the doctor",
-    Attitude.SKEPTICAL: "a bit doubtful of doctors",
-    Attitude.DEMANDING: "impatient, wants results",
+_MOOD_AFFECT = {
+    MoodTrait.CHEERFUL: "usually cheerful",
+    MoodTrait.EVEN: "even-tempered",
+    MoodTrait.LOW: "often a bit down",
+}
+_TRUST_AFFECT = {
+    TrustTrait.TRUSTING: "trusts doctors",
+    TrustTrait.WARY: "a bit wary of doctors at first",
+    TrustTrait.DISTRUSTFUL: "distrustful of doctors; quick to take offence, slow to forgive",
+}
+_SHAME_AFFECT = {
+    ShameTrait.UNBOTHERED: "talks about personal things without fuss",
+    ShameTrait.PRIVATE: "a private person who doesn't like talking about personal things",
+    ShameTrait.EASILY_EMBARRASSED: "easily embarrassed by personal or intimate questions",
+}
+_DOMINANCE_AFFECT = {
+    DominanceTrait.DEFERENT: "tends to go along with whatever the doctor says",
+    DominanceTrait.COOPERATIVE: "cooperative, but speaks up when something matters",
+    DominanceTrait.ASSERTIVE: "assertive; says what they want and pushes back",
 }
 _SPEECH = {
     Talkativeness.TERSE: "short answers, rarely more than a sentence; volunteers little",
@@ -118,15 +136,13 @@ _KNOWLEDGE_SPEECH = {
     "medium": "everyday words, knows a few common medical terms",
     "reads up online": "uses medical words picked up online, sometimes not quite right",
 }
-_CHANGES = {
-    Openness.GUARDED: "starts reserved; shares personal things only once the student "
-                      "is friendly and explains why they ask",
-    Attitude.SKEPTICAL: "becomes more cooperative when the student explains their reasoning",
-    Attitude.DEMANDING: "gets more impatient if the visit drags on without a plan",
-    Attitude.TRUSTING: "relaxes once the student takes the complaint seriously",
-    Worry.ANXIOUS: "calms down noticeably when reassured",
-    Worry.HYPOCHONDRIAC: "reassurance helps only briefly; asks again",
-}
+
+
+def baseline_affect(c: Character) -> str:
+    """Who the person is emotionally, before the visit starts. How they feel during the
+    visit is tracked by ``patient_simulation.actor.emotion``."""
+    return "; ".join([_TENSION_AFFECT[c.tension], _MOOD_AFFECT[c.mood], _TRUST_AFFECT[c.trust],
+                      _SHAME_AFFECT[c.shame], _DOMINANCE_AFFECT[c.dominance]])
 
 
 def presentation(ctx: Context) -> Presentation:
@@ -135,19 +151,14 @@ def presentation(ctx: Context) -> Presentation:
     worst = max((s.severity or 0 for s in ctx.memory.symptoms), default=0)
     if worst >= 60:
         speech.append("clearly bothered by the symptoms, a bit slow")
-    changes = [_CHANGES[t] for t in (c.openness, c.attitude, c.worry) if t in _CHANGES]
-    return Presentation(
-        affect=f"{_AFFECT[c.worry]}; {_ATTITUDE_AFFECT[c.attitude]}",
-        speech="; ".join(speech),
-        changes_as_case_progresses=changes,
-    )
+    return Presentation(affect=baseline_affect(c), speech="; ".join(speech))
 
 
 # --- Disclosure -----------------------------------------------------------------------
 
 _SPONTANEOUS_FROM = {Talkativeness.TERSE: None, Talkativeness.NORMAL: 30,
                      Talkativeness.CHATTY: 15}
-_WORRIED = (Worry.ANXIOUS, Worry.HYPOCHONDRIAC)
+_WORRIED = (TensionTrait.ANXIOUS, TensionTrait.HYPOCHONDRIAC)
 
 
 def disclosure(ctx: Context) -> Disclosure:
@@ -162,7 +173,7 @@ def disclosure(ctx: Context) -> Disclosure:
 
     b = [ctx.symptom(s) for s in spontaneous]
     c_items = [ctx.symptom(s) for s in elicited]
-    if c.worry in _WORRIED:
+    if c.tension in _WORRIED:
         worry = "being worried it might be something serious"
         (c_items if c.talkativeness == Talkativeness.TERSE else b).append(worry)
     if c.talkativeness == Talkativeness.CHATTY:
@@ -180,10 +191,10 @@ def disclosure(ctx: Context) -> Disclosure:
 # --- History of present illness -------------------------------------------------------
 
 _SIGNIFICANCE = {
-    Worry.CALM: "wants it sorted out so it stops getting in the way",
-    Worry.CONCERNED: "worried it will not go away on its own",
-    Worry.ANXIOUS: "afraid it might be something serious",
-    Worry.HYPOCHONDRIAC: "fears it is something really bad",
+    TensionTrait.CALM: "wants it sorted out so it stops getting in the way",
+    TensionTrait.CONCERNED: "worried it will not go away on its own",
+    TensionTrait.ANXIOUS: "afraid it might be something serious",
+    TensionTrait.HYPOCHONDRIAC: "fears it is something really bad",
 }
 
 
@@ -198,7 +209,7 @@ def present_illness(ctx: Context) -> PresentIllness:
     for t in pi.self_treatment:
         text = t.what + (f" ({_phrase(t.how_often)})" if t.how_often else "")
         tried.append(text + (f": {_phrase(t.effect)}" if t.effect else ""))
-    significance = _SIGNIFICANCE[case.character.worry]
+    significance = _SIGNIFICANCE[case.character.tension]
     occupation = case.profile.occupation
     if EMPLOYED & set(case.findings.social) and occupation and occupation != "unknown":
         significance += f"; does not want to miss work ({occupation})"
@@ -341,32 +352,42 @@ def past_medical_history(ctx: Context) -> PastMedicalHistory:
 # --- Prompts ---------------------------------------------------------------------------
 
 _MUST_ASK = {
-    Worry.CONCERNED: "ask whether it will go away on its own",
-    Worry.ANXIOUS: "ask at least once: is this something serious?",
-    Worry.HYPOCHONDRIAC: "ask whether it could be something really bad",
+    TensionTrait.CONCERNED: "ask whether it will go away on its own",
+    TensionTrait.ANXIOUS: "ask at least once: is this something serious?",
+    TensionTrait.HYPOCHONDRIAC: "ask whether it could be something really bad",
 }
 _WILL_ASK = {
-    Attitude.TRUSTING: "what they can do themselves to get better",
-    Attitude.SKEPTICAL: "why a test or treatment is really necessary",
-    Attitude.DEMANDING: "for something that makes it go away quickly",
+    "trusting": "what they can do themselves to get better",
+    "skeptical": "why a test or treatment is really necessary",
+    "demanding": "for something that makes it go away quickly",
 }
 _EXPECTS = {
-    Attitude.TRUSTING: "a clear explanation of what is going on and what to do next",
-    Attitude.SKEPTICAL: "a reason for every suggestion, otherwise doubts it",
-    Attitude.DEMANDING: "a concrete plan or treatment today, not just 'wait and see'",
+    "trusting": "a clear explanation of what is going on and what to do next",
+    "skeptical": "a reason for every suggestion, otherwise doubts it",
+    "demanding": "a concrete plan or treatment today, not just 'wait and see'",
 }
+
+
+def _stance(c: Character) -> str:
+    """What the patient wants from the visit: assertive people want results, distrustful
+    ones want reasons."""
+    if c.dominance == DominanceTrait.ASSERTIVE:
+        return "demanding"
+    if c.trust == TrustTrait.DISTRUSTFUL:
+        return "skeptical"
+    return "trusting"
 
 
 def prompts(ctx: Context) -> Prompts:
     c, case = ctx.case.character, ctx.case
-    will_ask = [_WILL_ASK[c.attitude]]
+    will_ask = [_WILL_ASK[_stance(c)]]
     if EMPLOYED & set(case.findings.social):
         will_ask.append("whether they should stay home from work, and for a sick note")
-    expects = [_EXPECTS[c.attitude]]
-    if c.worry in _WORRIED:
+    expects = [_EXPECTS[_stance(c)]]
+    if c.tension in _WORRIED:
         expects.append("to be reassured")
     return Prompts(
-        must_ask_or_say=[_MUST_ASK[c.worry]] if c.worry in _MUST_ASK else [],
+        must_ask_or_say=[_MUST_ASK[c.tension]] if c.tension in _MUST_ASK else [],
         will_ask_if_given_opportunity=will_ask,
         expects_by_end_of_visit=expects,
     )

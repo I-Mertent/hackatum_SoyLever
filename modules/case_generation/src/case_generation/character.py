@@ -9,14 +9,16 @@ import random
 from enum import StrEnum
 
 from shared import (
-    Attitude,
     Character,
+    DominanceTrait,
     Findings,
     HealthKnowledge,
     Illness,
-    Openness,
+    MoodTrait,
+    ShameTrait,
     Talkativeness,
-    Worry,
+    TensionTrait,
+    TrustTrait,
 )
 
 GAD7 = "Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]"
@@ -48,10 +50,10 @@ def _signals(findings: Findings, illnesses: list[Illness]) -> set[str]:
 
 # signal -> {trait value: weight multiplier}
 BIASES: dict[str, dict[StrEnum, float]] = {
-    "anxiety": {Worry.ANXIOUS: 3, Worry.HYPOCHONDRIAC: 3},
-    "low mood": {Talkativeness.TERSE: 2},
-    "stress": {Worry.CONCERNED: 2},
-    "isolated": {Talkativeness.TERSE: 2, Openness.GUARDED: 2},
+    "anxiety": {TensionTrait.ANXIOUS: 3, TensionTrait.HYPOCHONDRIAC: 3},
+    "low mood": {MoodTrait.LOW: 3, Talkativeness.TERSE: 2},
+    "stress": {TensionTrait.CONCERNED: 2},
+    "isolated": {Talkativeness.TERSE: 2, TrustTrait.WARY: 2, TrustTrait.DISTRUSTFUL: 2},
 }
 
 
@@ -70,8 +72,10 @@ def draw_character(
     signals = _signals(findings, illnesses)
     return Character(
         talkativeness=_draw(rng, Talkativeness, signals),
-        worry=_draw(rng, Worry, signals),
-        openness=_draw(rng, Openness, signals),
-        attitude=_draw(rng, Attitude, signals),
         health_knowledge=_draw(rng, HealthKnowledge, signals),
+        tension=_draw(rng, TensionTrait, signals),
+        mood=_draw(rng, MoodTrait, signals),
+        trust=_draw(rng, TrustTrait, signals),
+        shame=_draw(rng, ShameTrait, signals),
+        dominance=_draw(rng, DominanceTrait, signals),
     )

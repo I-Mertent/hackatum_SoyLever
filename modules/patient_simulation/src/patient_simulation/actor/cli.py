@@ -3,7 +3,8 @@
 Without a path, the first briefing in ``data/briefings/`` is used. The matching case in
 ``data/cases/`` (same file name) supplies the spoiler-guard terms.
 
-Commands while chatting: ``/state`` shows the encounter state, ``/log`` the turn log,
+Commands while chatting: ``/state`` shows the encounter state (including the feelings
+as numbers), ``/log`` the turn log,
 ``/quit`` ends. ``--dry-run`` prints the compiled system prompt without any LLM call.
 """
 
@@ -30,12 +31,15 @@ def _pick(path: Path | None) -> Path:
     return found[0]
 
 
-def _forbidden(briefing_path: Path, case_path: Path | None) -> list[str]:
+def _case(briefing_path: Path, case_path: Path | None) -> Case | None:
+    """The matching case: its diagnosis feeds the spoiler guard, its character the
+    patient's feelings."""
     case_path = case_path or CASES_DIR / briefing_path.name
     if not case_path.exists():
-        print(f"[warning] no case at {case_path}: the spoiler guard is off for this chat")
-        return []
-    return guard_terms(Case.model_validate_json(case_path.read_text()))
+        print(f"[warning] no case at {case_path}: the spoiler guard is off and the patient "
+              f"has a neutral character")
+        return None
+    return Case.model_validate_json(case_path.read_text())
 
 
 async def _chat(actor: ActorPatient) -> None:
@@ -60,6 +64,7 @@ async def _chat(actor: ActorPatient) -> None:
         reply = await actor.respond(history)
         history.append(ChatMessage(role=Role.PATIENT, content=reply))
         print(f"Patient> {reply}")
+        print(f"  {actor.feelings_line()}")
         if actor.turns[-1].errors:
             print(f"  [rule check still failing: {actor.turns[-1].errors}]")
 
@@ -84,8 +89,10 @@ def main() -> None:
         print(TokenCounter().summary())
         return
 
+    case = _case(path, args.case)
     actor = ActorPatient(briefing, model=args.model,
-                         forbidden_terms=_forbidden(path, args.case))
+                         forbidden_terms=guard_terms(case) if case else [],
+                         character=case.character if case else None)
     for w in actor.case.warnings:
         print(f"[warning] {w}")
     print(f"Briefing: {path.name}  |  model: {actor.model}")

@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 from shared import (
-    Attitude,
     Case,
     Character,
     Findings,
@@ -13,12 +12,10 @@ from shared import (
     History,
     Illness,
     Measurement,
-    Openness,
     Profile,
     Sex,
     Talkativeness,
     TokenCounter,
-    Worry,
 )
 
 from backend import main
@@ -38,8 +35,8 @@ def _case() -> Case:
         main_symptoms=["Sinus Pain"],
         profile=Profile(name="Anna Smith", age=58, sex=Sex.FEMALE, occupation="unknown"),
         character=Character(
-            talkativeness=Talkativeness.NORMAL, worry=Worry.CALM, openness=Openness.OPEN,
-            attitude=Attitude.TRUSTING, health_knowledge=HealthKnowledge.LOW,
+            talkativeness=Talkativeness.NORMAL, health_knowledge=HealthKnowledge.LOW,
+            tension="calm", mood="even", trust="trusting", shame="unbothered", dominance="cooperative",
         ),
         history=History(allergies=["Penicillin"]),
         findings=Findings(vitals=[

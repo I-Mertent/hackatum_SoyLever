@@ -101,6 +101,12 @@ student's notes (right).
   Part 2 has the briefing step (Case -> filled `patient_case.json` via glossary,
   recall and tables) and the actor (`patient_simulation.actor`, briefing -> LLM
   patient with disclosure tracking; try it with `uv run chat-patient`).
+- Emotions: five axes (tension, mood, trust, shame, dominance), floats in [-2, 2] kept
+  in `EncounterState.feelings` (`actor/emotion.py`). Each turn a separate small LLM call
+  (`actor/appraise.py`, step `appraise`, no case facts) judges which way the student's
+  message pushed each axis; the character's dispositions (`Character.tension` …
+  `dominance`) set start values and asymmetric gains. No drift. The actor only sees
+  labels ("guarded"), never numbers. The backend prints a `[feelings]` line per turn.
 - **Never let the diagnosis reach the actor**: anything written for it goes through
   `shared.leaks` / `patient_simulation.briefing.Guard`.
 - The overview is rough and **will likely change**. Do not treat it as a fixed spec.
