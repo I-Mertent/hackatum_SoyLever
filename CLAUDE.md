@@ -40,6 +40,8 @@ modules/
                           #   TokenCounter, spoiler guard (leaks.py)
   case_generation/        # part 1: Synthea bundle -> ground-truth Case
   # patient_simulation/   # part 2, not created yet
+data/                     # generated, git-ignored: synthea/, cases/, briefings/
+                          #   (paths in modules/shared/src/shared/paths.py)
 frontend/                 # React + Vite + TypeScript + Tailwind v4 + lucide-react
   src/api.ts              #   API client + TS types (mirror shared/models.py by hand)
   src/components/         #   Tile, PatientTile, ChatTile, NotesTile

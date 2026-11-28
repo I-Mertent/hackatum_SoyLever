@@ -1,13 +1,16 @@
 """Fetch the prebuilt Synthea jar (https://github.com/synthetichealth/synthea).
 
 Synthea is not vendored into this repo: the jar is downloaded on demand into
-`modules/case_generation/synthea/`, which is git-ignored.
+`modules/case_generation/synthea/`, which is git-ignored. Its output goes to the
+shared data folder, ``data/synthea/`` (see ``shared.paths``).
 """
 
 import shutil
 import sys
 import urllib.request
 from pathlib import Path
+
+from shared.paths import SYNTHEA_OUTPUT_DIR
 
 SYNTHEA_VERSION = "v4.0.0"
 JAR_URL = (
@@ -36,13 +39,13 @@ def download_jar(force: bool = False) -> Path:
     return JAR_PATH
 
 
-OUTPUT_DIR = SYNTHEA_DIR / "output"
+OUTPUT_DIR = SYNTHEA_OUTPUT_DIR
 FHIR_DIR = OUTPUT_DIR / "fhir"
 SYMPTOMS_CSV = OUTPUT_DIR / "symptoms" / "csv" / "symptoms.csv"
 
 
 def generate(patients: int, seed: int) -> None:
-    """Run Synthea into a fresh ``synthea/output/`` with the symptom export on.
+    """Run Synthea into a fresh ``data/synthea/`` with the symptom export on.
 
     The old output is removed first: the symptom CSV is rewritten on every run, while
     old FHIR files would stay and no longer match it.
@@ -63,6 +66,8 @@ def generate(patients: int, seed: int) -> None:
             str(seed),
             "--exporter.symptoms.csv.export",
             "true",
+            "--exporter.baseDirectory",
+            str(OUTPUT_DIR),
         ],
         cwd=SYNTHEA_DIR,
         check=True,

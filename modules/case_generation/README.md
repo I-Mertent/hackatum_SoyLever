@@ -23,13 +23,14 @@ export OPENAI_MODEL=...          # no default, pick the model you have access to
 uv run generate-cases --patients 10 --seed 1
 ```
 
-This runs Synthea (with its symptom export on) into `synthea/output/`, then writes one
-ground-truth case per JSON file to `synthea/cases/`. Both folders are git-ignored and
+This runs Synthea (with its symptom export on) into `data/synthea/` at the repo root,
+then writes one ground-truth case per JSON file to `data/cases/`. Both folders are
+git-ignored (paths in `shared/paths.py`) and
 rebuilt on every run. 10 patients give roughly 35 cases.
 
 | Option | |
 |---|---|
-| `--skip-synthea` | reuse the existing `synthea/output/` |
+| `--skip-synthea` | reuse the existing `data/synthea/` |
 | `--no-llm` | offline stand-in for the LLM steps (occupation "unknown", the two most severe symptoms lead, present illness unknown); no key needed |
 | `--limit N` | stop after N cases |
 

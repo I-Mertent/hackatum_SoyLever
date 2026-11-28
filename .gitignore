@@ -10,3 +10,6 @@ __pycache__/
 
 # Env
 .env
+
+# Generated pipeline data (Synthea output, cases, briefings); see shared/paths.py
+/data/

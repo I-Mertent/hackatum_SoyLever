@@ -32,7 +32,7 @@ uv run generate-cases --patients 10 --seed 1
 ```
 
 This downloads Synthea on first use, generates the patients and writes one ground-truth
-case per JSON file to `modules/case_generation/synthea/cases/` (git-ignored). The raw
-FHIR records are in `modules/case_generation/synthea/output/fhir/`; to browse one, drag
+case per JSON file to `data/cases/` (git-ignored). The raw
+FHIR records are in `data/synthea/fhir/`; to browse one, drag
 it into the [Synthea Patient Viewer](https://synthetichealth.github.io/spt/#/).
 More details: [`modules/case_generation/README.md`](modules/case_generation/README.md).

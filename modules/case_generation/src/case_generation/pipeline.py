@@ -1,7 +1,7 @@
 """Wire steps 1-9 together: Synthea bundle -> ground-truth ``Case``s.
 
 CLI: ``uv run generate-cases --patients 10 --seed 1`` writes one JSON per case to
-``modules/case_generation/synthea/cases/``.
+``data/cases/`` (see ``shared.paths``).
 """
 
 import argparse
@@ -10,6 +10,7 @@ import shutil
 from pathlib import Path
 
 from shared import Case
+from shared.paths import CASES_DIR
 
 from case_generation import synthea
 from case_generation.anchor import Visit, candidate_visits, cut_off
@@ -24,7 +25,6 @@ from case_generation.organize import (
 )
 from case_generation.symptoms import SymptomIndex
 
-CASES_DIR = synthea.SYNTHEA_DIR / "cases"
 
 
 def build_case(bundle: PatientBundle, visit: Visit, symptoms: SymptomIndex,
@@ -94,7 +94,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--limit", type=int, help="stop after this many cases")
     parser.add_argument("--skip-synthea", action="store_true",
-                        help="reuse the existing synthea/output instead of regenerating")
+                        help="reuse the existing data/synthea output instead of regenerating")
     parser.add_argument("--no-llm", action="store_true",
                         help="offline stand-in for the LLM steps (no API key needed)")
     args = parser.parse_args()
