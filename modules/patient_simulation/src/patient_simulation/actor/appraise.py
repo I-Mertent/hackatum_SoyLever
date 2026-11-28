@@ -69,7 +69,7 @@ right now.
 For each feeling, say which way the student's latest message moved the patient:
 {axes}
 
-Most messages move only one or two feelings, and a routine question ("How long has it \
+Most messages do not move all feelings, and a routine question ("How long has it \
 been going on?") usually moves none. Judge the latest message in the context of the \
 conversation: being ignored, rushed, talked down to, lectured or not believed pushes \
 toward anxious, low, guarded, exposed or assertive (pushing back), or deferent \
